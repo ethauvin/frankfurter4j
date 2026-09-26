@@ -81,7 +81,7 @@ public class Frankfurter4jBuild extends Project {
                 .include(dependency("com.uwyn.rife2", "bld-testing-helpers",
                         version(1, 1, 1)))
                 .include(dependency("org.mockito", "mockito-core",
-                        version(5, 23, 0)))
+                        version(5, 24, 0)))
                 .include(dependency("org.junit.jupiter", "junit-jupiter", junit))
                 .include(dependency("org.junit.platform", "junit-platform-console-standalone", junit));
 
