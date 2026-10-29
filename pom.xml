@@ -24,7 +24,7 @@
     <dependency>
       <groupId>com.google.code.gson</groupId>
       <artifactId>gson</artifactId>
-      <version>2.14.0</version>
+      <version>2.15.0</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
@@ -36,7 +36,7 @@
     <dependency>
       <groupId>com.github.spotbugs</groupId>
       <artifactId>spotbugs-annotations</artifactId>
-      <version>4.10.4</version>
+      <version>4.10.5</version>
       <scope>provided</scope>
     </dependency>
   </dependencies>

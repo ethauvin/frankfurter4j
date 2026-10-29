@@ -68,7 +68,7 @@ public class Frankfurter4jBuild extends Project {
         repositories = List.of(MAVEN_LOCAL, MAVEN_CENTRAL, RIFE2_RELEASES);
 
         var junit = version(6, 1, 3);
-        var gson = version(2, 14, 0);
+        var gson = version(2, 15, 0);
         scope(compile)
                 .include(dependency("com.uwyn", "urlencoder",
                         version(1, 3, 5)))
