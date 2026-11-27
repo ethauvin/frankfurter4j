@@ -237,6 +237,7 @@ class FrankfurterTest {
 
         @Test
         @DisplayName("fetches real currencies from API")
+        @SuppressWarnings("PMD.ControlFlowInTest")
         void fetchesCurrencies() throws Exception {
             var api = new Frankfurter();
             var currencies = api.getCurrencies();
@@ -270,6 +271,7 @@ class FrankfurterTest {
 
         @Test
         @DisplayName("getCurrencies() parses response")
+        @SuppressWarnings("PMD.ControlFlowInTest")
         void parsesCurrencies() throws Exception {
             var json = """
                     [ { "iso_code":"USD", "iso_numeric":"840", "name":"US Dollar" } ]

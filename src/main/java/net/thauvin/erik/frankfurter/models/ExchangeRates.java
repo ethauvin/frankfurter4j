@@ -32,7 +32,6 @@
 
 package net.thauvin.erik.frankfurter.models;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import net.thauvin.erik.frankfurter.internal.Validation;
 import org.jspecify.annotations.NullMarked;
 
@@ -50,10 +49,6 @@ import java.util.stream.Collectors;
  * @since 1.0
  */
 @NullMarked
-@SuppressFBWarnings(
-        value = "SING_SINGLETON_HAS_NONPRIVATE_CONSTRUCTOR",
-        justification = "Not a singleton. EMPTY is a cached constant like List.of()"
-)
 public final class ExchangeRates implements RatesResult {
 
     private static final ExchangeRates EMPTY = new ExchangeRates(List.of());

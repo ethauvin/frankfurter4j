@@ -49,6 +49,7 @@ import static org.junit.Assert.*;
 class ReadmeTest {
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void currencies() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var currencies = client.getCurrencies();
@@ -62,6 +63,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void currency() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var currency = client.getCurrency(CurrencyCode.EUR);
@@ -75,6 +77,7 @@ class ReadmeTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void currencyFormat() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var rate = client.getRate(CurrencyCode.USD, CurrencyCode.GBP);
@@ -89,6 +92,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void error() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var rate = client.getRate("FOO", "BAR");
@@ -101,6 +105,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void examples() throws IOException, InterruptedException {
         var client = new Frankfurter();
 
@@ -124,6 +129,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void filterByProvider() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var filtered = client.getRates(
@@ -141,6 +147,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void grouping() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var group = client.getRates(
@@ -158,6 +165,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void historicalRates() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var historicalRates = client.getRates(
@@ -172,6 +180,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void providers() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var providers = client.getProviders();
@@ -189,6 +198,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void rate() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var rate = client.getRate(
@@ -217,6 +227,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void rates() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var latestRates = client.getRates();
@@ -231,6 +242,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void ratesWithQuotes() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var latestResult = client.getRates(
@@ -248,6 +260,7 @@ class ReadmeTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void timeSeries() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var timeSeries = client.getRates(
