@@ -36,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,12 +51,13 @@ class RateTest {
         @DisplayName("stores base, quote, and rate")
         void storesValues() {
             var now = LocalDate.now();
-            var r = new Rate(now, "USD", "EUR", 1.1);
+            var value = BigDecimal.valueOf(1.1);
+            var r = new Rate(now, "USD", "EUR", value);
 
             assertEquals(now, r.date());
             assertEquals("USD", r.base());
             assertEquals("EUR", r.quote());
-            assertEquals(1.1, r.exchangeRate());
+            assertEquals(BigDecimal.valueOf(1.1), r.exchangeRate());
         }
     }
 }

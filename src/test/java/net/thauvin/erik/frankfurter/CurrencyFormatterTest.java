@@ -42,6 +42,7 @@ import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +54,8 @@ class CurrencyFormatterTest {
     @DisplayName("format(amount, locale, rounded)")
     class FormatLocaleTests {
 
+        BigDecimal testValue = BigDecimal.valueOf(1234.5678);
+
         @Test
         @DisplayName("respects rounding flag")
         @DisabledOnOs(OS.WINDOWS)
@@ -60,11 +63,11 @@ class CurrencyFormatterTest {
             var locale = java.util.Locale.GERMANY;
 
             // rounded = true → default fraction digits (2)
-            var rounded = CurrencyFormatter.format(1234.5678, locale, true);
+            var rounded = CurrencyFormatter.format(testValue, locale, true);
             assertEquals("1.234,57 €", rounded);
 
             // rounded = false → unlimited fraction digits
-            var unrounded = CurrencyFormatter.format(1234.5678, locale, false);
+            var unrounded = CurrencyFormatter.format(testValue, locale, false);
             assertEquals("1.234,5678 €", unrounded);
         }
 
@@ -73,8 +76,8 @@ class CurrencyFormatterTest {
         void roundsAndParsesBack() throws Exception {
             var locale = java.util.Locale.GERMANY;
 
-            var rounded = CurrencyFormatter.format(1234.5678, locale, true);
-            var unrounded = CurrencyFormatter.format(1234.5678, locale, false);
+            var rounded = CurrencyFormatter.format(testValue, locale, true);
+            var unrounded = CurrencyFormatter.format(testValue, locale, false);
 
             var nf = NumberFormat.getCurrencyInstance(locale);
 
@@ -93,11 +96,13 @@ class CurrencyFormatterTest {
     @DisplayName("format()")
     class FormatTests {
 
+        BigDecimal testValue = BigDecimal.valueOf(10.0);
+
         @Test
         @DisplayName("formats using locale rules")
         @DisabledOnOs(OS.WINDOWS)
         void formatsLocaleAware() {
-            var formatted = CurrencyFormatter.format(1234.56, "EUR");
+            var formatted = CurrencyFormatter.format(BigDecimal.valueOf(1234.56), "EUR");
             assertEquals("1.234,56 €", formatted);
         }
 
@@ -105,7 +110,7 @@ class CurrencyFormatterTest {
         @ValueSource(strings = {"usd", "Usd", "USD"})
         @DisplayName("normalizes ISO code to uppercase")
         void normalizesIso(String code) {
-            var result = CurrencyFormatter.format(123.45, code);
+            var result = CurrencyFormatter.format(BigDecimal.valueOf(123.45), code);
             assertEquals("$123.45", result);
         }
 
@@ -115,7 +120,7 @@ class CurrencyFormatterTest {
         @DisplayName("rejects null ISO codes")
         void rejectsEmpty(String code) {
             assertThrows(IllegalArgumentException.class,
-                    () -> CurrencyFormatter.format(10.0, code));
+                    () -> CurrencyFormatter.format(testValue, code));
         }
 
         @ParameterizedTest
@@ -124,7 +129,7 @@ class CurrencyFormatterTest {
         @DisplayName("rejects empty or blank ISO codes")
         void rejectsEmptyOrBlank(String code) {
             assertThrows(IllegalArgumentException.class,
-                    () -> CurrencyFormatter.format(10.0, code));
+                    () -> CurrencyFormatter.format(testValue, code));
         }
 
         @ParameterizedTest
@@ -132,14 +137,14 @@ class CurrencyFormatterTest {
         @DisplayName("rejects null ISO codes")
         void rejectsNull(String code) {
             assertThrows(IllegalArgumentException.class,
-                    () -> CurrencyFormatter.format(10.0, code));
+                    () -> CurrencyFormatter.format(testValue, code));
         }
 
         @Test
         @DisplayName("rejects unknown ISO codes")
         void rejectsUnknown() {
             assertThrows(IllegalArgumentException.class,
-                    () -> CurrencyFormatter.format(10.0, "ZZZ"));
+                    () -> CurrencyFormatter.format(testValue, "ZZZ"));
         }
     }
 }

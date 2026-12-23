@@ -36,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,16 +45,24 @@ import static org.junit.jupiter.api.Assertions.*;
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "DataFlowIssue"})
 class CurrenciesTest {
 
+    Currency eur = new Currency("EUR", "978", "Euro", "€", BigInteger.valueOf(100),
+            "currency", null, null);
+    Currency jpy = new Currency("JPY", "392", "Japanese Yen", "¥", BigInteger.valueOf(1),
+            "currency", null, null);
+    Currency usd = new Currency("USD", "840", "US Dollar", "$", BigInteger.valueOf(100),
+            "currency", null, null);
+
     @Nested
     @DisplayName("codes()")
     class CodesTests {
 
+
         @Test
         @DisplayName("includes codes not in CurrencyCode enum")
         void includesUnknownCodes() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("XYZ", "999", "Future Currency", "X", null, null);
-            var currencies = new Currencies(List.of(c1, c2));
+            var c2 = new Currency("XYZ", "999", "Future Currency", "X",
+                    BigInteger.valueOf(100), "crypto", null, null);
+            var currencies = new Currencies(List.of(usd, c2));
 
             var codes = currencies.codes();
             assertEquals(2, codes.size());
@@ -64,10 +73,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns all ISO codes in order")
         void returnsAllIsoCodes() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var c3 = new Currency("JPY", "392", "Japanese Yen", "¥", null, null);
-            var currencies = new Currencies(List.of(c1, c2, c3));
+            var currencies = new Currencies(List.of(usd, eur, jpy));
 
             var codes = currencies.codes();
             assertEquals(List.of("USD", "EUR", "JPY"), codes);
@@ -83,8 +89,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns unmodifiable list")
         void returnsUnmodifiableList() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             var codes = currencies.codes();
             assertThrows(UnsupportedOperationException.class, () -> codes.add("EUR"));
         }
@@ -98,11 +103,10 @@ class CurrenciesTest {
         @DisplayName("creates defensive copy")
         void defensiveCopy() {
             var mutable = new ArrayList<Currency>();
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            mutable.add(c);
+            mutable.add(usd);
             var currencies = new Currencies(mutable);
 
-            mutable.add(new Currency("EUR", "978", "Euro", "€", null, null));
+            mutable.add(eur);
             assertEquals(1, currencies.size(), "Should not be affected by external mutation");
         }
 
@@ -110,7 +114,7 @@ class CurrenciesTest {
         @DisplayName("throws on null element")
         void throwsOnNullElement() {
             var withNull = new ArrayList<Currency>();
-            withNull.add(new Currency("USD", "840", "US Dollar", "$", null, null));
+            withNull.add(usd);
             withNull.add(null);
 
             assertThrows(NullPointerException.class, () -> new Currencies(withNull));
@@ -132,9 +136,8 @@ class CurrenciesTest {
         @Test
         @DisplayName("equals equivalent instances")
         void equalsEquivalent() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies1 = new Currencies(List.of(c1));
-            var currencies2 = new Currencies(List.of(c1));
+            var currencies1 = new Currencies(List.of(usd));
+            var currencies2 = new Currencies(List.of(usd));
             assertEquals(currencies1, currencies2);
             assertEquals(currencies1.hashCode(), currencies2.hashCode());
         }
@@ -143,18 +146,15 @@ class CurrenciesTest {
         @DisplayName("equals same instance")
         @SuppressWarnings("EqualsWithItself")
         void equalsSameInstance() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             assertEquals(currencies, currencies);
         }
 
         @Test
         @DisplayName("not equals for different order")
         void notEqualsDifferentOrder() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var currencies1 = new Currencies(List.of(c1, c2));
-            var currencies2 = new Currencies(List.of(c2, c1));
+            var currencies1 = new Currencies(List.of(usd, eur));
+            var currencies2 = new Currencies(List.of(eur, usd));
             assertNotEquals(currencies1, currencies2);
         }
 
@@ -162,8 +162,7 @@ class CurrenciesTest {
         @DisplayName("not equals null or other type")
         @SuppressWarnings("AssertBetweenInconvertibleTypes")
         void notEqualsNullOrOther() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             assertNotEquals(null, currencies);
             assertNotEquals("not currencies", currencies);
         }
@@ -176,8 +175,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns empty for empty string")
         void emptyString() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             assertTrue(currencies.find("").isEmpty());
         }
 
@@ -196,8 +194,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("finds currency by ISO code (case-insensitive)")
         void findsCurrency() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
 
             var result = currencies.find("usd");
             assertTrue(result.isPresent());
@@ -268,8 +265,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns false when not empty")
         void notEmpty() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             assertFalse(currencies.isEmpty());
         }
     }
@@ -281,11 +277,11 @@ class CurrenciesTest {
         @Test
         @DisplayName("filters out codes not in CurrencyCode enum")
         void filtersOutUnknownCodes() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("XYZ", "999", "Future Currency", "X", null, null);
-            var c3 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var c4 = new Currency("ABC", "000", "Fake Currency", "A", null, null);
-            var currencies = new Currencies(List.of(c1, c2, c3, c4));
+            var c2 = new Currency("XYZ", "999", "Future Currency", "X",
+                    BigInteger.valueOf(100), "crypto", null, null);
+            var c4 = new Currency("ABC", "000", "Fake Currency", "A", BigInteger.valueOf(1),
+                    "currency", null, null);
+            var currencies = new Currencies(List.of(usd, c2, eur, c4));
 
             var known = currencies.knownCodes();
             assertEquals(2, known.size(), "Should only include USD and EUR");
@@ -296,9 +292,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("handles mixed case from API")
         void handlesMixedCaseFromApi() {
-            var c1 = new Currency("usd", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("Eur", "978", "Euro", "€", null, null);
-            var currencies = new Currencies(List.of(c1, c2));
+            var currencies = new Currencies(List.of(usd, eur));
 
             var known = currencies.knownCodes();
             assertEquals(2, known.size());
@@ -309,10 +303,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("preserves order but removes duplicates")
         void preservesOrderRemovesDuplicates() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var c3 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c1, c2, c3));
+            var currencies = new Currencies(List.of(usd, eur, usd));
 
             var known = currencies.knownCodes();
             // CurrencyCode.fromCode is case-insensitive, but duplicates in source list stay
@@ -330,10 +321,9 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns only CurrencyCode enums for known codes")
         void returnsOnlyKnownEnums() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var c3 = new Currency("GBP", "826", "British Pound", "£", null, null);
-            var currencies = new Currencies(List.of(c1, c2, c3));
+            var c3 = new Currency("GBP", "826", "British Pound", "£",
+                    BigInteger.valueOf(100), "currency", null, null);
+            var currencies = new Currencies(List.of(usd, eur, c3));
 
             var known = currencies.knownCodes();
             assertEquals(3, known.size());
@@ -343,8 +333,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns unmodifiable list")
         void returnsUnmodifiableList() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             var known = currencies.knownCodes();
             assertThrows(UnsupportedOperationException.class, () -> known.add(CurrencyCode.EUR));
         }
@@ -357,9 +346,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("preserves order")
         void preservesOrder() {
-            var c1 = new Currency("JPY", "392", "Japanese Yen", "¥", null, null);
-            var c2 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c1, c2));
+            var currencies = new Currencies(List.of(jpy, usd));
             var result = currencies.list();
             assertEquals("JPY", result.get(0).isoCode());
             assertEquals("USD", result.get(1).isoCode());
@@ -373,12 +360,11 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns immutable list")
         void immutableList() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
 
             var list = currencies.list();
             //noinspection DataFlowIssue
-            assertThrows(UnsupportedOperationException.class, () -> list.add(c));
+            assertThrows(UnsupportedOperationException.class, () -> list.add(usd));
         }
     }
 
@@ -389,9 +375,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns none on empty string")
         void emptyStringReturnsNone() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var currencies = new Currencies(List.of(c1, c2));
+            var currencies = new Currencies(List.of(usd, eur));
             assertTrue(currencies.searchByName("").isEmpty());
         }
 
@@ -410,8 +394,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("matches substring case-insensitively")
         void matchesSubstring() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
 
             var results = currencies.searchByName("doll");
             assertEquals(1, results.size());
@@ -420,8 +403,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns empty list when no match")
         void noMatch() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
 
             var results = currencies.searchByName("yen");
             assertTrue(results.isEmpty());
@@ -435,9 +417,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("returns correct size")
         void size() {
-            var c1 = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var c2 = new Currency("EUR", "978", "Euro", "€", null, null);
-            var currencies = new Currencies(List.of(c1, c2));
+            var currencies = new Currencies(List.of(usd, eur));
 
             assertEquals(2, currencies.size());
         }
@@ -450,8 +430,7 @@ class CurrenciesTest {
         @Test
         @DisplayName("contains list representation")
         void containsList() {
-            var c = new Currency("USD", "840", "US Dollar", "$", null, null);
-            var currencies = new Currencies(List.of(c));
+            var currencies = new Currencies(List.of(usd));
             var str = currencies.toString();
             assertTrue(str.startsWith("Currencies["));
             assertTrue(str.contains("USD"));

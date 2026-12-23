@@ -34,6 +34,7 @@ package net.thauvin.erik.frankfurter.models;
 
 import com.google.gson.annotations.SerializedName;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -50,7 +51,7 @@ public record Rate(
         @SerializedName("date") LocalDate date,
         @SerializedName("base") String base,
         @SerializedName("quote") String quote,
-        @SerializedName("rate") double exchangeRate
+        @SerializedName("rate") BigDecimal exchangeRate
 ) implements RateResult {
 
 }

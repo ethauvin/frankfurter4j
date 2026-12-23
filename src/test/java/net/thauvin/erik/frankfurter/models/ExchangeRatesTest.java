@@ -36,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -45,12 +46,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class ExchangeRatesTest {
 
     private static Rate rate(String quote, double value) {
-        return new Rate(LocalDate.of(2024, 1, 1), "USD", quote, value);
+        return new Rate(LocalDate.of(2024, 1, 1), "USD", quote, BigDecimal.valueOf(value));
     }
 
     @SuppressWarnings("SameParameterValue")
     private static Rate rate(LocalDate date, String quote, double value) {
-        return new Rate(date, "USD", quote, value);
+        return new Rate(date, "USD", quote, BigDecimal.valueOf(value));
     }
 
     @Test
@@ -150,8 +151,8 @@ class ExchangeRatesTest {
 
             var all = ex.findAll(CurrencyCode.EUR);
             assertEquals(2, all.size());
-            assertEquals(1.1, all.get(0).exchangeRate());
-            assertEquals(1.2, all.get(1).exchangeRate());
+            assertEquals(BigDecimal.valueOf(1.1), all.get(0).exchangeRate());
+            assertEquals(BigDecimal.valueOf(1.2), all.get(1).exchangeRate());
         }
     }
 
@@ -193,7 +194,7 @@ class ExchangeRatesTest {
             var r = rate("EUR", 1.1);
             var ex = new ExchangeRates(List.of(r));
             assertTrue(ex.find("EUR").isPresent());
-            assertEquals(1.1, ex.find("EUR").get().exchangeRate());
+            assertEquals(BigDecimal.valueOf(1.1), ex.find("EUR").get().exchangeRate());
         }
 
         @Test

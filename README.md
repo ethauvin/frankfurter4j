@@ -237,9 +237,9 @@ Format amounts to specific local currencies.
 var rate = client.getRate(CurrencyCode.USD, CurrencyCode.GBP);
 
 if (rate instanceof Rate r) {
-    var amount = 12;
+    var amount = BigDecimal.valueOf(12);
     var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
-    var gbp = CurrencyFormatter.format(r.exchangeRate() * amount, CurrencyCode.GBP);
+    var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
     System.out.println(usd + ": " + gbp); // e.g. $12.00: £9.00468
 }
 ```

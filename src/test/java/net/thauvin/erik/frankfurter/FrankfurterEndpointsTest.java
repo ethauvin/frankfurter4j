@@ -37,6 +37,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,7 +61,7 @@ class FrankfurterEndpointsTest {
         assertEquals(LocalDate.parse("2024-01-01"), r.date());
         assertEquals("USD", r.base());
         assertEquals("EUR", r.quote());
-        assertEquals(0.92, r.exchangeRate());
+        assertEquals(BigDecimal.valueOf(0.92), r.exchangeRate());
     }
 
     @Nested

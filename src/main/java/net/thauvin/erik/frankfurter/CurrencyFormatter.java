@@ -36,8 +36,10 @@ import net.thauvin.erik.frankfurter.internal.Validation;
 import net.thauvin.erik.frankfurter.models.CurrencyCode;
 import org.jspecify.annotations.NullMarked;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
+import java.util.Currency;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -71,9 +73,9 @@ public final class CurrencyFormatter {
      * @param code   the currency (must not be {@code null})
      * @return the formatted currency string
      * @throws NullPointerException if {@code code} is {@code null}
-     * @see #format(double, CurrencyCode, boolean)
+     * @see #format(BigDecimal, CurrencyCode, boolean)
      */
-    public static String format(double amount, CurrencyCode code) {
+    public static String format(BigDecimal amount, CurrencyCode code) {
         return format(amount, code, false);
     }
 
@@ -86,11 +88,11 @@ public final class CurrencyFormatter {
      * @param rounded whether to round to the locale's default fraction digits
      * @return the formatted currency string
      * @throws NullPointerException if {@code code} is {@code null}
-     * @see #format(double, String, boolean)
+     * @see #format(BigDecimal, String, Locale, boolean)
      */
-    public static String format(double amount, CurrencyCode code, boolean rounded) {
+    public static String format(BigDecimal amount, CurrencyCode code, boolean rounded) {
         Objects.requireNonNull(code, Validation.formatNullMessage("code"));
-        return format(amount, code.getLocale(), rounded);
+        return format(amount, code.getCode(), code.getLocale(), rounded);
     }
 
     /**
@@ -101,9 +103,9 @@ public final class CurrencyFormatter {
      * @param isoCode the ISO 4217 currency code (must not be {@code null} or blank)
      * @return the formatted currency string
      * @throws IllegalArgumentException if {@code isoCode} is {@code null}, blank, or unknown
-     * @see #format(double, Locale, boolean)
+     * @see #format(BigDecimal, String, Locale, boolean)
      */
-    public static String format(double amount, String isoCode) {
+    public static String format(BigDecimal amount, String isoCode) {
         return format(amount, isoCode, false);
     }
 
@@ -116,12 +118,27 @@ public final class CurrencyFormatter {
      * @param rounded whether to round to the locale's default fraction digits
      * @return the formatted currency string
      * @throws IllegalArgumentException if {@code isoCode} is {@code null}, blank, or unknown
-     * @see #format(double, String, boolean)
+     * @see #format(BigDecimal, String, Locale, boolean)
      */
-    public static String format(double amount, String isoCode, boolean rounded) {
+    public static String format(BigDecimal amount, String isoCode, boolean rounded) {
         return CurrencyCode.fromCode(isoCode)
-                .map(c -> format(amount, c.getLocale(), rounded))
+                .map(c -> format(amount, isoCode, c.getLocale(), rounded))
                 .orElseThrow(() -> new IllegalArgumentException("Unknown ISO currency code: " + isoCode));
+    }
+
+
+    /**
+     * Formats a monetary amount using the local conventions associated
+     * with the given locale.
+     *
+     * @param amount  the numeric amount to format
+     * @param locale  locale for currency + format rules; must not be {@code null}
+     * @param rounded {@code true} for currency digits, {@code false} for 15 digits max
+     * @return formatted currency string, never {@code null}
+     * @throws NullPointerException if {@code locale} is {@code null}
+     */
+    public static String format(BigDecimal amount, Locale locale, boolean rounded) {
+        return format(amount, java.util.Currency.getInstance(locale).getCurrencyCode(), locale, rounded);
     }
 
     /**
@@ -137,20 +154,32 @@ public final class CurrencyFormatter {
      *   </li>
      * </ul>
      *
-     * @param amount  the numeric amount to format
-     * @param locale  locale for currency + format rules; must not be {@code null}
-     * @param rounded {@code true} for currency digits, {@code false} for 15 digits max
+     * @param amount       the numeric amount to format
+     * @param currencyCode the currency code
+     * @param locale       locale for currency + format rules; must not be {@code null}
+     * @param rounded      {@code true} for currency digits, {@code false} for 15 digits max
      * @return formatted currency string, never {@code null}
      * @throws NullPointerException if {@code locale} is {@code null}
      */
-    public static String format(double amount, Locale locale, boolean rounded) {
+    public static String format(BigDecimal amount, String currencyCode, Locale locale, boolean rounded) {
+        Objects.requireNonNull(amount, Validation.formatNullMessage("amount"));
+        Objects.requireNonNull(currencyCode, Validation.formatNullMessage("currencyCode"));
         Objects.requireNonNull(locale, Validation.formatNullMessage("locale"));
+
+        var currency = Currency.getInstance(currencyCode.toUpperCase(Locale.ROOT));
         var formatter = NumberFormat.getCurrencyInstance(locale);
+        formatter.setCurrency(currency);
         formatter.setRoundingMode(RoundingMode.HALF_UP);
 
-        if (!rounded) {
+        if (rounded) {
+            int fractionDigits = currency.getDefaultFractionDigits();
+            formatter.setMinimumFractionDigits(fractionDigits);
+            formatter.setMaximumFractionDigits(fractionDigits);
+        } else {
+            formatter.setMinimumFractionDigits(0);
             formatter.setMaximumFractionDigits(15);
         }
+
         return formatter.format(amount);
     }
 }

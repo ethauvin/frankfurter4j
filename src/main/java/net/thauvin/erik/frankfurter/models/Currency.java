@@ -35,6 +35,7 @@ package net.thauvin.erik.frankfurter.models;
 import com.google.gson.annotations.SerializedName;
 import net.thauvin.erik.frankfurter.internal.Validation;
 
+import java.math.BigInteger;
 import java.time.LocalDate;
 
 /**
@@ -66,6 +67,12 @@ public record Currency(
         @SerializedName("symbol")
         String symbol,
 
+        @SerializedName("subunit_to_unit")
+        BigInteger subunitToUnit,
+
+        @SerializedName("type")
+        String type,
+
         @SerializedName("start_date")
         LocalDate startDate,
 
@@ -76,12 +83,15 @@ public record Currency(
     /**
      * Creates a new currency entry.
      *
-     * @param isoCode    the ISO 4217 alphabetic currency code
-     * @param isoNumeric the ISO 4217 numeric currency code, or {@code null}
-     * @param name       the currency name
-     * @param symbol     the currency symbol, or {@code null}
-     * @param startDate  the first date for which data is available, or {@code null}
-     * @param endDate    the last date for which data is available, or {@code null}
+     * @param isoCode       the ISO 4217 alphabetic currency code
+     * @param isoNumeric    the ISO 4217 numeric currency code, or {@code null}
+     * @param name          the currency name
+     * @param symbol        the currency symbol, or {@code null}
+     * @param type          the currency type
+     * @param subunitToUnit the integer multiplier representing how many fractional subunits make up one main unit of
+     *                      a currency
+     * @param startDate     the first date for which data is available, or {@code null}
+     * @param endDate       the last date for which data is available, or {@code null}
      * @throws IllegalArgumentException if {@code isoCode} or {@code name} are blank
      * @throws NullPointerException     if {@code isoCode} or {@code name} are {@code null}
      */

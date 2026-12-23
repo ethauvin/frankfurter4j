@@ -41,6 +41,7 @@ import org.junit.jupiter.api.condition.OS;
 import org.opentest4j.AssertionFailedError;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.Assert.*;
@@ -83,10 +84,10 @@ class ReadmeTest {
         var rate = client.getRate(CurrencyCode.USD, CurrencyCode.GBP);
 
         if (rate instanceof Rate r) {
-            var amount = 12;
+            var amount = BigDecimal.valueOf(12);
             var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
-            var gbp = CurrencyFormatter.format(r.exchangeRate() * amount, CurrencyCode.GBP);
-            assertEquals("$12.00", usd);
+            var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
+            assertEquals("$12", usd);
             assertTrue(gbp.startsWith("£"));
         }
     }
@@ -114,7 +115,7 @@ class ReadmeTest {
             var pound = latest.find(CurrencyCode.GBP);
             pound.ifPresent(rate -> System.out.println("1 GBP: " + rate.exchangeRate() + " EUR"));
             assertTrue(pound.isPresent());
-            assertTrue(pound.get().exchangeRate() > 0);
+            assertTrue(pound.get().exchangeRate().signum() > 0);
         } else {
             throw new AssertionFailedError("Expected ExchangeRates, got " + latestRates.getClass());
         }
@@ -122,7 +123,7 @@ class ReadmeTest {
         var rate = client.getRate(CurrencyCode.USD, CurrencyCode.EUR);
         if (rate instanceof Rate dollar) {
             System.out.println("1 USD: " + dollar.exchangeRate() + " EUR");
-            assertTrue(dollar.exchangeRate() > 0);
+            assertTrue(dollar.exchangeRate().signum() > 0);
         } else {
             throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
         }
@@ -206,7 +207,7 @@ class ReadmeTest {
         );
 
         if (rate instanceof net.thauvin.erik.frankfurter.models.Rate eur) {
-            assertTrue(eur.exchangeRate() > 0);
+            assertTrue(eur.exchangeRate().signum() > 0);
         } else {
             throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
         }
@@ -220,7 +221,7 @@ class ReadmeTest {
         );
 
         if (rate instanceof net.thauvin.erik.frankfurter.models.Rate usd) {
-            assertTrue(usd.exchangeRate() > 0);
+            assertTrue(usd.exchangeRate().signum() > 0);
         } else {
             throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
         }

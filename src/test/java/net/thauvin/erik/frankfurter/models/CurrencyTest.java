@@ -40,6 +40,7 @@ import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigInteger;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,8 +56,8 @@ class CurrencyTest {
         @Test
         @DisplayName("accepts valid currency")
         void acceptsValid() {
-            var c = new Currency("USD", "840", "US Dollar", "$",
-                    LocalDate.parse("2000-01-01"), null);
+            var c = new Currency("USD", "840", "US Dollar", "$", BigInteger.valueOf(1),
+                    "foo", LocalDate.parse("2000-01-01"), null);
 
             assertEquals("USD", c.isoCode());
             assertEquals("US Dollar", c.name());
@@ -68,7 +69,8 @@ class CurrencyTest {
         @DisplayName("rejects blank isoCode")
         void rejectsBlankIso(String iso) {
             assertThrows(IllegalArgumentException.class,
-                    () -> new Currency(iso, "123", "Name", "$", null, null));
+                    () -> new Currency(iso, "123", "Name", "$", BigInteger.valueOf(1), "foo",
+                            null, null));
         }
 
         @ParameterizedTest
@@ -77,7 +79,8 @@ class CurrencyTest {
         @DisplayName("rejects blank name")
         void rejectsBlankName(String name) {
             assertThrows(IllegalArgumentException.class,
-                    () -> new Currency("USD", "123", name, "$", null, null));
+                    () -> new Currency("USD", "123", name, "$", BigInteger.valueOf(1), "foo",
+                            null, null));
         }
 
         @ParameterizedTest
@@ -85,7 +88,8 @@ class CurrencyTest {
         @DisplayName("rejects null isoCode")
         void rejectsNullIso(String iso) {
             assertThrows(NullPointerException.class,
-                    () -> new Currency(iso, "123", "Name", "$", null, null));
+                    () -> new Currency(iso, "123", "Name", "$", BigInteger.valueOf(1), "foo",
+                            null, null));
         }
 
         @ParameterizedTest
@@ -93,7 +97,8 @@ class CurrencyTest {
         @DisplayName("rejects null name")
         void rejectsNullName(String name) {
             assertThrows(NullPointerException.class,
-                    () -> new Currency("USD", "123", name, "$", null, null));
+                    () -> new Currency("USD", "123", name, "$", BigInteger.valueOf(1), "foo",
+                            null, null));
         }
     }
 }
