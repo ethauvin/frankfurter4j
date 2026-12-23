@@ -185,6 +185,17 @@ public final class Frankfurter {
     }
 
     /**
+     * Retrieves the list of supported currencies, including legacy currencies.
+     *
+     * @return the currencies result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public CurrenciesResult getAllCurrencies() throws IOException, InterruptedException {
+        return execute(baseUri.resolve("currencies?scope=all"), JsonParsers::parseCurrencies);
+    }
+
+    /**
      * Returns the base API URI used by this client.
      *
      * @return the base URI (never null)

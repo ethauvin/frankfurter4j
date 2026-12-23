@@ -246,6 +246,22 @@ class FrankfurterTest {
 
                 assertTrue(c.list().size() > 50);
                 assertTrue(c.find("USD").isPresent());
+                assertFalse(c.find("ADP").isPresent());
+
+            }
+        }
+
+        @Test
+        @DisplayName("fetches all currencies from API")
+        @SuppressWarnings("PMD.ControlFlowInTest")
+        void fetchesAllCurrencies() throws Exception {
+            var api = new Frankfurter();
+            var currencies = api.getAllCurrencies();
+
+            if (currencies instanceof net.thauvin.erik.frankfurter.models.Currencies c) {
+
+                assertTrue(c.list().size() > 50);
+                assertTrue(c.find("ADP").isPresent());
             }
         }
 
