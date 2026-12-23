@@ -36,6 +36,7 @@ import com.google.gson.annotations.SerializedName;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Represents a currency exchange rate between a base and quote currency on a given date.
@@ -44,6 +45,8 @@ import java.time.LocalDate;
  * @param base         the base currency code (e.g. {@code "EUR"})
  * @param quote        the quote currency code (e.g. {@code "AED"})
  * @param exchangeRate the exchange rate from base to quote currency
+ * @param providers    the list of providers that contributed to this rate, may be {@code null} or empty,
+ *                     in which case it is normalized to an empty list
  * @author <a href="https://erik.thauvin.net/">Erik C. Thauvin</a>
  * @since 1.0
  */
@@ -51,7 +54,26 @@ public record Rate(
         @SerializedName("date") LocalDate date,
         @SerializedName("base") String base,
         @SerializedName("quote") String quote,
-        @SerializedName("rate") BigDecimal exchangeRate
+        @SerializedName("rate") BigDecimal exchangeRate,
+        @SerializedName("providers") List<ProviderRate> providers
 ) implements RateResult {
 
+    /**
+     * Creates a new {@code Rate} instance, normalizing a {@code null} {@code providers} list to an empty list.
+     */
+    public Rate {
+        providers = providers == null ? List.of() : List.copyOf(providers);
+    }
+
+    /**
+     * Creates a new {@code Rate} instance without providers.
+     *
+     * @param date         the date the exchange rate was recorded
+     * @param base         the base currency code (e.g. {@code "EUR"})
+     * @param quote        the quote currency code (e.g. {@code "AED"})
+     * @param exchangeRate the exchange rate from base to quote currency
+     */
+    public Rate(LocalDate date, String base, String quote, BigDecimal exchangeRate) {
+        this(date, base, quote, exchangeRate, List.of());
+    }
 }

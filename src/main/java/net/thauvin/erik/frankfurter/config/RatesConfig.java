@@ -118,7 +118,12 @@ public final class RatesConfig {
         }
 
         var sb = new StringBuilder();
-        var first = true;
+        var query = baseUri.getRawQuery();
+        var first = query == null || query.isEmpty();
+
+        if (!first) {
+            sb.append(query);
+        }
 
         for (var e : params.entrySet()) {
             if (!first) {
@@ -131,14 +136,26 @@ public final class RatesConfig {
                     .append(e.getValue()); // values already encoded in build()
         }
 
+        var uri = new StringBuilder();
+
+        if (baseUri.getScheme() != null) {
+            uri.append(baseUri.getScheme()).append(':');
+        }
+        if (baseUri.getRawAuthority() != null) {
+            uri.append("//").append(baseUri.getRawAuthority());
+        }
+        if (baseUri.getRawPath() != null) {
+            uri.append(baseUri.getRawPath());
+        }
+
+        uri.append('?').append(sb);
+
+        if (baseUri.getRawFragment() != null) {
+            uri.append('#').append(baseUri.getRawFragment());
+        }
+
         try {
-            return new URI(
-                    baseUri.getScheme(),
-                    baseUri.getAuthority(),
-                    baseUri.getPath(),
-                    sb.toString(),
-                    baseUri.getFragment()
-            );
+            return new URI(uri.toString());
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("Failed to build URI for RatesConfig", e);
         }

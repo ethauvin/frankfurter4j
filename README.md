@@ -168,6 +168,25 @@ var filtered = client.getRates(
 
 ```
 
+To see which providers contributed to each blended rate:
+
+```java
+import net.thauvin.erik.frankfurter.Frankfurter;
+
+var client = new Frankfurter();
+var filtered = client.getExpandedRates(
+        new RatesConfig.Builder()
+                .providers("ECB", "BAM")
+                .build()
+);
+
+if (filtered instanceof ExchangeRates rates)  {
+    rates.find(CurrencyCode.USD)
+         .ifPresent(usd -> usd.providers()
+         .forEach(p -> System.out.println(p.key() + ": " + p.rate())));
+}
+```
+
 ## Rate
 
 Get the rate for a single currency pair.

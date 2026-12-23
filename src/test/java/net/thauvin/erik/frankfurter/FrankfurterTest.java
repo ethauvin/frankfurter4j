@@ -34,6 +34,7 @@ package net.thauvin.erik.frankfurter;
 
 import net.thauvin.erik.frankfurter.config.RateConfig;
 import net.thauvin.erik.frankfurter.config.RatesConfig;
+import net.thauvin.erik.frankfurter.models.CurrencyCode;
 import net.thauvin.erik.frankfurter.models.ErrorResponse;
 import net.thauvin.erik.frankfurter.models.ExchangeRates;
 import net.thauvin.erik.frankfurter.models.Rate;
@@ -266,6 +267,21 @@ class FrankfurterTest {
         }
 
         @Test
+        @DisplayName("fetches expanded real rates from API")
+        void fetchesExpandedRates() throws Exception {
+            var api = new Frankfurter();
+
+            var result = api.getExpandedRates();
+
+            assertInstanceOf(ExchangeRates.class, result);
+            var rates = (ExchangeRates) result;
+            var usd = rates.find(CurrencyCode.USD);
+            assertTrue(usd.isPresent());
+            assertFalse(usd.get().providers().isEmpty());
+            assertEquals("AMCM", usd.get().providers().get(0).key());
+        }
+
+        @Test
         @DisplayName("fetches real rates from API")
         void fetchesRates() throws Exception {
             var api = new Frankfurter();
@@ -279,228 +295,227 @@ class FrankfurterTest {
 
             assertInstanceOf(ExchangeRates.class, result);
         }
-    }
 
-    @Nested
-    @DisplayName("mocked HttpClient")
-    class MockedTests {
+        @Nested
+        @DisplayName("mocked HttpClient")
+        class MockedTests {
 
-        @Test
-        @DisplayName("getCurrencies() parses response")
-        @SuppressWarnings("PMD.ControlFlowInTest")
-        void parsesCurrencies() throws Exception {
-            var json = """
-                    [ { "iso_code":"USD", "iso_numeric":"840", "name":"US Dollar" } ]
-                    """;
+            @Test
+            @DisplayName("getCurrencies() parses response")
+            @SuppressWarnings("PMD.ControlFlowInTest")
+            void parsesCurrencies() throws Exception {
+                var json = """
+                        [ { "iso_code":"USD", "iso_numeric":"840", "name":"US Dollar" } ]
+                        """;
 
-            var mockClient = mock(HttpClient.class);
-            var mockResponse = mock(HttpResponse.class);
+                var mockClient = mock(HttpClient.class);
+                var mockResponse = mock(HttpResponse.class);
 
-            when(mockResponse.statusCode()).thenReturn(200);
-            when(mockResponse.body()).thenReturn(json);
+                when(mockResponse.statusCode()).thenReturn(200);
+                when(mockResponse.body()).thenReturn(json);
 
-            //noinspection unchecked
-            when(mockClient.send(any(), any(HttpResponse.BodyHandler.class)))
-                    .thenReturn(mockResponse);
+                //noinspection unchecked
+                when(mockClient.send(any(), any(HttpResponse.BodyHandler.class)))
+                        .thenReturn(mockResponse);
 
-            var api = new Frankfurter(mockClient, URI.create("https://example.com/"));
-            var currencies = api.getCurrencies();
+                var api = new Frankfurter(mockClient, URI.create("https://example.com/"));
+                var currencies = api.getCurrencies();
 
-            if (currencies instanceof net.thauvin.erik.frankfurter.models.Currencies c) {
-                assertEquals(1, c.list().size());
-                assertEquals("USD", c.list().get(0).isoCode());
+                if (currencies instanceof net.thauvin.erik.frankfurter.models.Currencies c) {
+                    assertEquals(1, c.list().size());
+                    assertEquals("USD", c.list().get(0).isoCode());
+                }
+            }
+
+            @Test
+            @DisplayName("getRates() returns ErrorResponse on non-200")
+            void returnsErrorResponse() throws Exception {
+                var mockClient = mock(HttpClient.class);
+                var mockResponse = mock(HttpResponse.class);
+
+                when(mockResponse.statusCode()).thenReturn(400);
+                when(mockResponse.body()).thenReturn("{\"status\":400,\"message\":\"Bad\"}");
+
+                //noinspection unchecked
+                when(mockClient.send(any(), any(HttpResponse.BodyHandler.class)))
+                        .thenReturn(mockResponse);
+
+                var api = new Frankfurter(mockClient, URI.create("https://example.com/"));
+
+                var cfg = new RatesConfig.Builder()
+                        .base("EUR")
+                        .quotes("USD")
+                        .date(LocalDate.parse("2020-01-01"))
+                        .build();
+
+                var result = api.getRates(cfg);
+                assertInstanceOf(ErrorResponse.class, result);
             }
         }
 
-        @Test
-        @DisplayName("getRates() returns ErrorResponse on non-200")
-        void returnsErrorResponse() throws Exception {
-            var mockClient = mock(HttpClient.class);
-            var mockResponse = mock(HttpResponse.class);
+        @Nested
+        @DisplayName("Timeout Configuration")
+        class TimeoutTests {
 
-            when(mockResponse.statusCode()).thenReturn(400);
-            when(mockResponse.body()).thenReturn("{\"status\":400,\"message\":\"Bad\"}");
+            @Test
+            @DisplayName("Frankfurter accepts HttpClient with valid connect timeout")
+            void acceptsValidConnectTimeout() {
+                var client = HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(1))
+                        .build();
 
-            //noinspection unchecked
-            when(mockClient.send(any(), any(HttpResponse.BodyHandler.class)))
-                    .thenReturn(mockResponse);
+                assertDoesNotThrow(() -> new Frankfurter(client, URI.create("https://example.com/")));
 
-            var api = new Frankfurter(mockClient, URI.create("https://example.com/"));
+                var api = new Frankfurter(client, URI.create("https://example.com/"));
+                assertTrue(api.getConnectTimeout().isPresent());
+                assertEquals(Duration.ofSeconds(1), api.getConnectTimeout().get());
+            }
 
-            var cfg = new RatesConfig.Builder()
-                    .base("EUR")
-                    .quotes("USD")
-                    .date(LocalDate.parse("2020-01-01"))
-                    .build();
+            @Test
+            @DisplayName("constructor with both timeouts sets them correctly")
+            void customBothTimeouts() {
+                var connectTimeout = Duration.ofSeconds(3);
+                var requestTimeout = Duration.ofSeconds(15);
+                var api = new Frankfurter(connectTimeout, requestTimeout);
 
-            var result = api.getRates(cfg);
-            assertInstanceOf(ErrorResponse.class, result);
+                assertTrue(api.getConnectTimeout().isPresent());
+                assertEquals(connectTimeout, api.getConnectTimeout().get());
+                assertEquals(requestTimeout, api.getRequestTimeout());
+            }
+
+            @Test
+            @DisplayName("constructor with requestTimeout uses default 5s connect timeout")
+            void customRequestTimeoutOnly() {
+                var customRequest = Duration.ofSeconds(20);
+                var api = new Frankfurter(customRequest);
+
+                assertEquals(customRequest, api.getRequestTimeout());
+                assertTrue(api.getConnectTimeout().isPresent());
+                assertEquals(Duration.ofSeconds(5), api.getConnectTimeout().get());
+            }
+
+            @Test
+            @DisplayName("default constructor uses 5s connect and 10s request timeout")
+            void defaultTimeouts() {
+                var api = new Frankfurter();
+
+                assertEquals(Duration.ofSeconds(10), api.getRequestTimeout());
+                assertTrue(api.getConnectTimeout().isPresent());
+                assertEquals(Duration.ofSeconds(5), api.getConnectTimeout().get());
+            }
+
+            @Test
+            @DisplayName("constructor with HttpClient uses its connect timeout")
+            void httpClientConnectTimeout() {
+                var connectTimeout = Duration.ofSeconds(2);
+                var client = HttpClient.newBuilder()
+                        .connectTimeout(connectTimeout)
+                        .build();
+
+                var api = new Frankfurter(client, URI.create("https://example.com/"));
+
+                assertTrue(api.getConnectTimeout().isPresent());
+                assertEquals(connectTimeout, api.getConnectTimeout().get());
+                assertEquals(Duration.ofSeconds(10), api.getRequestTimeout());
+            }
+
+            @Test
+            @DisplayName("HttpClient.Builder itself rejects ZERO connect timeout before Frankfurter sees it")
+            void jdkRejectsZeroConnectTimeout() {
+                var builder = HttpClient.newBuilder();
+
+                var ex = assertThrows(IllegalArgumentException.class,
+                        () -> builder.connectTimeout(Duration.ZERO));
+
+                assertEquals("Invalid duration: PT0S", ex.getMessage());
+            }
+
+            @Test
+            @DisplayName("getConnectTimeout returns empty when HttpClient has no connect timeout")
+            void noConnectTimeoutReturnsEmpty() {
+                var client = HttpClient.newHttpClient(); // JDK default has no connect timeout
+                var api = new Frankfurter(client, URI.create("https://example.com/"));
+
+                assertTrue(api.getConnectTimeout().isEmpty());
+            }
+
+            @Test
+            @DisplayName("constructor rejects negative connectTimeout")
+            void rejectsNegativeConnectTimeout() {
+                var ex = assertThrows(IllegalArgumentException.class,
+                        () -> new Frankfurter(Duration.ofSeconds(-5), Duration.ofSeconds(10)));
+                assertTrue(ex.getMessage().contains("connectTimeout must be positive"));
+            }
+
+            @Test
+            @DisplayName("constructor rejects negative requestTimeout")
+            void rejectsNegativeRequestTimeout() {
+                var ex = assertThrows(IllegalArgumentException.class,
+                        () -> new Frankfurter(Duration.ofSeconds(-1)));
+                assertTrue(ex.getMessage().contains("requestTimeout must be positive"));
+            }
+
+            @Test
+            @DisplayName("constructor rejects ZERO connectTimeout")
+            void rejectsZeroConnectTimeout() {
+                var ex = assertThrows(IllegalArgumentException.class,
+                        () -> new Frankfurter(Duration.ZERO, Duration.ofSeconds(10)));
+                assertTrue(ex.getMessage().contains("connectTimeout must be positive"));
+            }
+
+            @Test
+            @DisplayName("constructor rejects ZERO requestTimeout")
+            void rejectsZeroRequestTimeout() {
+                var ex = assertThrows(IllegalArgumentException.class,
+                        () -> new Frankfurter(Duration.ZERO));
+                assertTrue(ex.getMessage().contains("requestTimeout must be positive"));
+            }
+
+            @Test
+            @DisplayName("request timeout is actually applied to HttpRequest")
+            @SuppressWarnings("unchecked")
+            void requestTimeoutApplied() throws Exception {
+                var mockClient = mock(HttpClient.class);
+                var mockResponse = mock(HttpResponse.class);
+                var timeout = Duration.ofSeconds(7);
+
+                when(mockResponse.statusCode()).thenReturn(200);
+                when(mockResponse.body()).thenReturn("[]");
+
+                // Capture the request to verify timeout
+                //noinspection unchecked
+                when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                        .thenAnswer(inv -> {
+                            HttpRequest req = inv.getArgument(0);
+                            assertTrue(req.timeout().isPresent());
+                            assertEquals(timeout, req.timeout().get());
+                            return mockResponse;
+                        });
+
+                var api = new Frankfurter(mockClient, URI.create("https://example.com/"), timeout);
+                api.getCurrencies();
+
+                verify(mockClient).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
+            }
+        }
+
+        @Nested
+        @DisplayName("URI Handling")
+        class URIHandlingTests {
+
+            @Test
+            @DisplayName("normalizes base URI")
+            void normalizesBaseUri() {
+                var api = new Frankfurter(URI.create("https://example.com/v2"));
+                assertEquals("https://example.com/v2/", api.getBaseUri().toString());
+            }
+
+            @Test
+            @DisplayName("normalizes base URI with path")
+            void normalizesBaseUriWithPath() {
+                var api = new Frankfurter(URI.create("https://example.com/v2/"));
+                assertEquals("https://example.com/v2/", api.getBaseUri().toString());
+            }
         }
     }
-
-    @Nested
-    @DisplayName("Timeout Configuration")
-    class TimeoutTests {
-
-        @Test
-        @DisplayName("Frankfurter accepts HttpClient with valid connect timeout")
-        void acceptsValidConnectTimeout() {
-            var client = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(1))
-                    .build();
-
-            assertDoesNotThrow(() -> new Frankfurter(client, URI.create("https://example.com/")));
-
-            var api = new Frankfurter(client, URI.create("https://example.com/"));
-            assertTrue(api.getConnectTimeout().isPresent());
-            assertEquals(Duration.ofSeconds(1), api.getConnectTimeout().get());
-        }
-
-        @Test
-        @DisplayName("constructor with both timeouts sets them correctly")
-        void customBothTimeouts() {
-            var connectTimeout = Duration.ofSeconds(3);
-            var requestTimeout = Duration.ofSeconds(15);
-            var api = new Frankfurter(connectTimeout, requestTimeout);
-
-            assertTrue(api.getConnectTimeout().isPresent());
-            assertEquals(connectTimeout, api.getConnectTimeout().get());
-            assertEquals(requestTimeout, api.getRequestTimeout());
-        }
-
-        @Test
-        @DisplayName("constructor with requestTimeout uses default 5s connect timeout")
-        void customRequestTimeoutOnly() {
-            var customRequest = Duration.ofSeconds(20);
-            var api = new Frankfurter(customRequest);
-
-            assertEquals(customRequest, api.getRequestTimeout());
-            assertTrue(api.getConnectTimeout().isPresent());
-            assertEquals(Duration.ofSeconds(5), api.getConnectTimeout().get());
-        }
-
-        @Test
-        @DisplayName("default constructor uses 5s connect and 10s request timeout")
-        void defaultTimeouts() {
-            var api = new Frankfurter();
-
-            assertEquals(Duration.ofSeconds(10), api.getRequestTimeout());
-            assertTrue(api.getConnectTimeout().isPresent());
-            assertEquals(Duration.ofSeconds(5), api.getConnectTimeout().get());
-        }
-
-        @Test
-        @DisplayName("constructor with HttpClient uses its connect timeout")
-        void httpClientConnectTimeout() {
-            var connectTimeout = Duration.ofSeconds(2);
-            var client = HttpClient.newBuilder()
-                    .connectTimeout(connectTimeout)
-                    .build();
-
-            var api = new Frankfurter(client, URI.create("https://example.com/"));
-
-            assertTrue(api.getConnectTimeout().isPresent());
-            assertEquals(connectTimeout, api.getConnectTimeout().get());
-            assertEquals(Duration.ofSeconds(10), api.getRequestTimeout());
-        }
-
-        @Test
-        @DisplayName("HttpClient.Builder itself rejects ZERO connect timeout before Frankfurter sees it")
-        void jdkRejectsZeroConnectTimeout() {
-            var builder = HttpClient.newBuilder();
-
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> builder.connectTimeout(Duration.ZERO));
-
-            assertEquals("Invalid duration: PT0S", ex.getMessage());
-        }
-
-        @Test
-        @DisplayName("getConnectTimeout returns empty when HttpClient has no connect timeout")
-        void noConnectTimeoutReturnsEmpty() {
-            var client = HttpClient.newHttpClient(); // JDK default has no connect timeout
-            var api = new Frankfurter(client, URI.create("https://example.com/"));
-
-            assertTrue(api.getConnectTimeout().isEmpty());
-        }
-
-        @Test
-        @DisplayName("constructor rejects negative connectTimeout")
-        void rejectsNegativeConnectTimeout() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> new Frankfurter(Duration.ofSeconds(-5), Duration.ofSeconds(10)));
-            assertTrue(ex.getMessage().contains("connectTimeout must be positive"));
-        }
-
-        @Test
-        @DisplayName("constructor rejects negative requestTimeout")
-        void rejectsNegativeRequestTimeout() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> new Frankfurter(Duration.ofSeconds(-1)));
-            assertTrue(ex.getMessage().contains("requestTimeout must be positive"));
-        }
-
-        @Test
-        @DisplayName("constructor rejects ZERO connectTimeout")
-        void rejectsZeroConnectTimeout() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> new Frankfurter(Duration.ZERO, Duration.ofSeconds(10)));
-            assertTrue(ex.getMessage().contains("connectTimeout must be positive"));
-        }
-
-        @Test
-        @DisplayName("constructor rejects ZERO requestTimeout")
-        void rejectsZeroRequestTimeout() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> new Frankfurter(Duration.ZERO));
-            assertTrue(ex.getMessage().contains("requestTimeout must be positive"));
-        }
-
-        @Test
-        @DisplayName("request timeout is actually applied to HttpRequest")
-        @SuppressWarnings("unchecked")
-        void requestTimeoutApplied() throws Exception {
-            var mockClient = mock(HttpClient.class);
-            var mockResponse = mock(HttpResponse.class);
-            var timeout = Duration.ofSeconds(7);
-
-            when(mockResponse.statusCode()).thenReturn(200);
-            when(mockResponse.body()).thenReturn("[]");
-
-            // Capture the request to verify timeout
-            //noinspection unchecked
-            when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                    .thenAnswer(inv -> {
-                        HttpRequest req = inv.getArgument(0);
-                        assertTrue(req.timeout().isPresent());
-                        assertEquals(timeout, req.timeout().get());
-                        return mockResponse;
-                    });
-
-            var api = new Frankfurter(mockClient, URI.create("https://example.com/"), timeout);
-            api.getCurrencies();
-
-            verify(mockClient).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
-        }
-    }
-
-    @Nested
-    @DisplayName("URI Handling")
-    class URIHandlingTests {
-
-        @Test
-        @DisplayName("normalizes base URI")
-        void normalizesBaseUri() {
-            var api = new Frankfurter(URI.create("https://example.com/v2"));
-            assertEquals("https://example.com/v2/", api.getBaseUri().toString());
-        }
-
-        @Test
-        @DisplayName("normalizes base URI with path")
-        void normalizesBaseUriWithPath() {
-            var api = new Frankfurter(URI.create("https://example.com/v2/"));
-            assertEquals("https://example.com/v2/", api.getBaseUri().toString());
-        }
-    }
-
 }

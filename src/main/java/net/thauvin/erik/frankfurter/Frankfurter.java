@@ -263,6 +263,33 @@ public final class Frankfurter {
     }
 
     /**
+     * Retrieves exchange rates using default configuration, including which providers contributed to each
+     * blended rate.
+     *
+     * @return the rates result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public RatesResult getExpandedRates() throws IOException, InterruptedException {
+        return getExpandedRates(new RatesConfig.Builder().build());
+    }
+
+    /**
+     * Retrieves exchange rates using the {@code /rates} endpoint, including which providers contributed to each
+     * blended rate.
+     *
+     * @param config the rates configuration (must not be {@code null})
+     * @return the rates result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public RatesResult getExpandedRates(RatesConfig config) throws IOException, InterruptedException {
+        Objects.requireNonNull(config, Validation.formatNullMessage("config"));
+        var uri = config.applyTo(baseUri.resolve("rates?expand=providers"));
+        return execute(uri, JsonParsers::parseRates);
+    }
+
+    /**
      * Retrieves the list of available rate providers.
      *
      * @return the providers result

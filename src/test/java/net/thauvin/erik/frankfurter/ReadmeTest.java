@@ -43,8 +43,11 @@ import org.opentest4j.AssertionFailedError;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.SystemPrintln"})
 class ReadmeTest {
@@ -126,6 +129,33 @@ class ReadmeTest {
             assertTrue(dollar.exchangeRate().signum() > 0);
         } else {
             throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
+        }
+    }
+
+    @Test
+    void filterByExpandedProvider() throws IOException, InterruptedException {
+        var client = new Frankfurter();
+
+        var filtered = client.getExpandedRates(
+                new RatesConfig.Builder()
+                        .providers("ECB", "BAM")
+                        .build()
+        );
+
+        var rates = assertInstanceOf(ExchangeRates.class, filtered, "expanded rates result");
+
+        var usd = rates.find(CurrencyCode.USD);
+
+        assertTrue("USD rate", usd.isPresent());
+
+        var providers = usd.get().providers();
+
+        assertFalse("USD providers", providers.isEmpty());
+
+        assertEquals(Set.of("ECB", "BAM"), providers.stream().map(ProviderRate::key).collect(Collectors.toSet()));
+
+        for (var p : providers) {
+            assertTrue(p.key() + " rate", p.rate().compareTo(BigDecimal.ZERO) > 0);
         }
     }
 
