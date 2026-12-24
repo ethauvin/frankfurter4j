@@ -51,16 +51,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReadmeTest {
 
     @Test
-    void allCurrencies() throws IOException, InterruptedException {
-        var client = new Frankfurter();
-        var currencies = client.getAllCurrencies();
-
-        var c = assertInstanceOf(Currencies.class, currencies);
-        // Andorran Peseta ended in 2002
-        assertTrue(c.find("ADP").isPresent());
-    }
-
-    @Test
     void currencies() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var currencies = client.getCurrencies();
@@ -71,6 +61,16 @@ class ReadmeTest {
         var usd = c.find(CurrencyCode.USD);
         assertTrue(usd.isPresent());
         assertEquals("United States Dollar", usd.get().name());
+    }
+
+    @Test
+    void currenciesWithAllScope() throws IOException, InterruptedException {
+        var client = new Frankfurter();
+        var currencies = client.getCurrencies(Currencies.Scope.ALL);
+
+        var c = assertInstanceOf(Currencies.class, currencies);
+        // Andorran Peseta ended in 2002
+        assertTrue(c.find("ADP").isPresent());
     }
 
     @Test
@@ -187,11 +187,8 @@ class ReadmeTest {
     @Test
     void providerAttribution() throws IOException, InterruptedException {
         var client = new Frankfurter();
-        var filtered = client.getExpandedRates(
-                new RatesConfig.Builder()
-                        .providers("ECB", "BAM")
-                        .build()
-        );
+        var filtered = client.getRates(new RatesConfig.Builder().providers("ECB", "BAM").build(),
+                ExchangeRates.Expand.PROVIDERS);
 
         var rates = assertInstanceOf(ExchangeRates.class, filtered, "expanded rates result");
 

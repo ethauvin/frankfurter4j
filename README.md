@@ -183,7 +183,7 @@ var filtered = client.getRates(
                 .base(CurrencyCode.PLN)
                 .quotes(CurrencyCode.ARS, CurrencyCode.NGN)
                 .build()
-    );
+);
 ```
 
 ### Provider Attribution
@@ -192,16 +192,19 @@ To see which providers contributed to each blended rate:
 
 ```java
 var client = new Frankfurter();
-var filtered = client.getExpandedRates(
+var filtered = client.getRates(
         new RatesConfig.Builder()
                 .providers("ECB", "BAM")
-                .build()
-    );
+                .build(),
+        ExchangeRates.Expand.PROVIDERS
+);
 
 if (filtered instanceof ExchangeRates rates) {
     rates.find(CurrencyCode.USD)
-         .ifPresent(usd -> usd.providers()
-         .forEach(p -> System.out.println(p.key() + ": " + p.rate())));
+         .ifPresent(usd -> usd.providers().forEach(p ->
+             // e.g. BAM: 1.0678
+             System.out.println(p.key() + ": " + p.rate()))
+    );
 }
 ```
 
@@ -241,7 +244,7 @@ Include legacy currencies with `scope`.
 
 ```java
 var client = new Frankfurter();
-var currencies = client.getAllCurrencies();
+var currencies = client.getCurrencies(Currencies.Scope.ALL);
 
 if (currencies instanceof Currencies c) {
     // Andorran Peseta ended in 2002

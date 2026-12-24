@@ -34,10 +34,7 @@ package net.thauvin.erik.frankfurter;
 
 import net.thauvin.erik.frankfurter.config.RateConfig;
 import net.thauvin.erik.frankfurter.config.RatesConfig;
-import net.thauvin.erik.frankfurter.models.CurrencyCode;
-import net.thauvin.erik.frankfurter.models.ErrorResponse;
-import net.thauvin.erik.frankfurter.models.ExchangeRates;
-import net.thauvin.erik.frankfurter.models.Rate;
+import net.thauvin.erik.frankfurter.models.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -54,7 +51,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.CloseResource"})
 class FrankfurterTest {
 
     @Nested
@@ -237,20 +234,6 @@ class FrankfurterTest {
     class IntegrationTests {
 
         @Test
-        @DisplayName("fetches all currencies from API")
-        @SuppressWarnings("PMD.ControlFlowInTest")
-        void fetchesAllCurrencies() throws Exception {
-            var api = new Frankfurter();
-            var currencies = api.getAllCurrencies();
-
-            if (currencies instanceof net.thauvin.erik.frankfurter.models.Currencies c) {
-
-                assertTrue(c.list().size() > 50);
-                assertTrue(c.find("ADP").isPresent());
-            }
-        }
-
-        @Test
         @DisplayName("fetches real currencies from API")
         @SuppressWarnings("PMD.ControlFlowInTest")
         void fetchesCurrencies() throws Exception {
@@ -267,18 +250,17 @@ class FrankfurterTest {
         }
 
         @Test
-        @DisplayName("fetches expanded real rates from API")
-        void fetchesExpandedRates() throws Exception {
+        @DisplayName("fetches all currencies from API")
+        @SuppressWarnings("PMD.ControlFlowInTest")
+        void fetchesCurrenciesWithAllScope() throws Exception {
             var api = new Frankfurter();
+            var currencies = api.getCurrencies(Currencies.Scope.ALL);
 
-            var result = api.getExpandedRates();
+            if (currencies instanceof Currencies c) {
 
-            assertInstanceOf(ExchangeRates.class, result);
-            var rates = (ExchangeRates) result;
-            var usd = rates.find(CurrencyCode.USD);
-            assertTrue(usd.isPresent());
-            assertFalse(usd.get().providers().isEmpty());
-            assertEquals("AMCM", usd.get().providers().get(0).key());
+                assertTrue(c.list().size() > 50);
+                assertTrue(c.find("ADP").isPresent());
+            }
         }
 
         @Test
@@ -294,6 +276,21 @@ class FrankfurterTest {
             var result = api.getRates(cfg);
 
             assertInstanceOf(ExchangeRates.class, result);
+        }
+
+        @Test
+        @DisplayName("fetches expanded real rates from API")
+        void fetchesRatesWithExpandProviders() throws Exception {
+            var api = new Frankfurter();
+
+            var result = api.getRates(ExchangeRates.Expand.PROVIDERS);
+
+            assertInstanceOf(ExchangeRates.class, result);
+            var rates = (ExchangeRates) result;
+            var usd = rates.find(CurrencyCode.USD);
+            assertTrue(usd.isPresent());
+            assertFalse(usd.get().providers().isEmpty());
+            assertEquals("AMCM", usd.get().providers().get(0).key());
         }
 
         @Nested

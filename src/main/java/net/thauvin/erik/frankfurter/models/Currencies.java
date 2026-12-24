@@ -224,4 +224,20 @@ public final class Currencies implements CurrenciesResult {
     public int size() {
         return list.size();
     }
+
+    /**
+     * Defines the scope of currencies.
+     */
+    public enum Scope {
+
+        /**
+         * The default.
+         */
+        DEFAULT,
+
+        /**
+         * Include legacy currencies as well.
+         */
+        ALL
+    }
 }

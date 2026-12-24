@@ -185,17 +185,6 @@ public final class Frankfurter {
     }
 
     /**
-     * Retrieves the list of supported currencies, including legacy currencies.
-     *
-     * @return the currencies result
-     * @throws IOException          if a network error occurs or the request times out
-     * @throws InterruptedException if the request is interrupted
-     */
-    public CurrenciesResult getAllCurrencies() throws IOException, InterruptedException {
-        return execute(baseUri.resolve("currencies?scope=all"), JsonParsers::parseCurrencies);
-    }
-
-    /**
      * Returns the base API URI used by this client.
      *
      * @return the base URI (never null)
@@ -226,14 +215,32 @@ public final class Frankfurter {
     }
 
     /**
-     * Retrieves the list of supported currencies.
+     * Retrieves the list of supported currencies, including legacy currencies.
      *
      * @return the currencies result
      * @throws IOException          if a network error occurs or the request times out
      * @throws InterruptedException if the request is interrupted
      */
     public CurrenciesResult getCurrencies() throws IOException, InterruptedException {
-        return execute(baseUri.resolve("currencies"), JsonParsers::parseCurrencies);
+        return getCurrencies(Currencies.Scope.DEFAULT);
+    }
+
+    /**
+     * Retrieves the list of supported currencies.
+     *
+     * @param scope the currency scope. Set to {@link Currencies.Scope#ALL ALL} to include the legacy currencies
+     * @return the currencies result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public CurrenciesResult getCurrencies(Currencies.Scope scope) throws IOException, InterruptedException {
+        String endpoint;
+        if (scope == Currencies.Scope.ALL) {
+            endpoint = "currencies?scope=all";
+        } else {
+            endpoint = "currencies";
+        }
+        return execute(baseUri.resolve(endpoint), JsonParsers::parseCurrencies);
     }
 
     /**
@@ -260,33 +267,6 @@ public final class Frankfurter {
     public CurrencyResult getCurrency(CurrencyCode code) throws IOException, InterruptedException {
         Objects.requireNonNull(code, Validation.formatNullMessage("code"));
         return getCurrency(code.getCode());
-    }
-
-    /**
-     * Retrieves exchange rates using default configuration, including which providers contributed to each
-     * blended rate.
-     *
-     * @return the rates result
-     * @throws IOException          if a network error occurs or the request times out
-     * @throws InterruptedException if the request is interrupted
-     */
-    public RatesResult getExpandedRates() throws IOException, InterruptedException {
-        return getExpandedRates(new RatesConfig.Builder().build());
-    }
-
-    /**
-     * Retrieves exchange rates using the {@code /rates} endpoint, including which providers contributed to each
-     * blended rate.
-     *
-     * @param config the rates configuration (must not be {@code null})
-     * @return the rates result
-     * @throws IOException          if a network error occurs or the request times out
-     * @throws InterruptedException if the request is interrupted
-     */
-    public RatesResult getExpandedRates(RatesConfig config) throws IOException, InterruptedException {
-        Objects.requireNonNull(config, Validation.formatNullMessage("config"));
-        var uri = config.applyTo(baseUri.resolve("rates?expand=providers"));
-        return execute(uri, JsonParsers::parseRates);
     }
 
     /**
@@ -347,17 +327,21 @@ public final class Frankfurter {
 
     /**
      * Retrieves exchange rates using default configuration.
+     * blended rate.
      *
+     * @param expand Additional data to expand on. Set to {@link ExchangeRates.Expand#PROVIDERS PROVIDERS}
+     *               to see which providers contributed to each blended rat
      * @return the rates result
      * @throws IOException          if a network error occurs or the request times out
      * @throws InterruptedException if the request is interrupted
      */
-    public RatesResult getRates() throws IOException, InterruptedException {
-        return getRates(new RatesConfig.Builder().build());
+    public RatesResult getRates(ExchangeRates.Expand expand) throws IOException, InterruptedException {
+        return getRates(new RatesConfig.Builder().build(), expand);
     }
 
     /**
-     * Retrieves exchange rates using the {@code /rates} endpoint.
+     * Retrieves exchange rates using the {@code /rates} endpoint
+     * blended rate.\
      *
      * @param config the rates configuration (must not be {@code null})
      * @return the rates result
@@ -365,8 +349,40 @@ public final class Frankfurter {
      * @throws InterruptedException if the request is interrupted
      */
     public RatesResult getRates(RatesConfig config) throws IOException, InterruptedException {
+        return getRates(config, ExchangeRates.Expand.DEFAULT);
+    }
+
+    /**
+     * Retrieves exchange rates using default configuration.
+     *
+     * @return the rates result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public RatesResult getRates() throws IOException, InterruptedException {
+        return getRates(new RatesConfig.Builder().build(), ExchangeRates.Expand.DEFAULT);
+    }
+
+    /**
+     * Retrieves exchange rates using the {@code /rates} endpoint.
+     *
+     * @param config the rates configuration (must not be {@code null})
+     * @param expand Additional data to expand on. Set to {@link ExchangeRates.Expand#PROVIDERS PROVIDERS}
+     *               to see which providers contributed to each blended rate
+     * @return the rates result
+     * @throws IOException          if a network error occurs or the request times out
+     * @throws InterruptedException if the request is interrupted
+     */
+    public RatesResult getRates(RatesConfig config, ExchangeRates.Expand expand)
+            throws IOException, InterruptedException {
         Objects.requireNonNull(config, Validation.formatNullMessage("config"));
-        var uri = config.applyTo(baseUri.resolve("rates"));
+        String endpoint;
+        if (expand == ExchangeRates.Expand.PROVIDERS) {
+            endpoint = "rates?expand=providers";
+        } else {
+            endpoint = "rates";
+        }
+        var uri = config.applyTo(baseUri.resolve(endpoint));
         return execute(uri, JsonParsers::parseRates);
     }
 

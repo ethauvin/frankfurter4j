@@ -218,4 +218,20 @@ public final class ExchangeRates implements RatesResult {
     public int size() {
         return rates.size();
     }
+
+    /**
+     * Defines additional rates data to expand on.
+     */
+    public enum Expand {
+
+        /**
+         * The default.
+         */
+        DEFAULT,
+
+        /**
+         * Include the providers that contributed to each rate.
+         */
+        PROVIDERS
+    }
 }
