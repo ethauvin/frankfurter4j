@@ -54,7 +54,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.CloseResource"})
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class FrankfurterTest {
 
     @Nested

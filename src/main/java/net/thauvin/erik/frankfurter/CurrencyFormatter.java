@@ -126,6 +126,22 @@ public final class CurrencyFormatter {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown ISO currency code: " + isoCode));
     }
 
+    /**
+     * Formats a monetary amount using the local conventions associated
+     * with the given locale.
+     *
+     * @param amount the numeric amount to format
+     * @param locale locale for currency + format rules; must not be {@code null}
+     *               and must specify a country with a currency
+     * @return formatted currency string, never {@code null}
+     * @throws NullPointerException     if {@code locale} is {@code null}
+     * @throws IllegalArgumentException if {@code locale} does not specify a
+     *                                  country, or its country has no currency
+     * @see #format(BigDecimal, Locale, boolean)
+     */
+    public static String format(BigDecimal amount, Locale locale) {
+        return format(amount, locale, false);
+    }
 
     /**
      * Formats a monetary amount using the local conventions associated
@@ -133,11 +149,18 @@ public final class CurrencyFormatter {
      *
      * @param amount  the numeric amount to format
      * @param locale  locale for currency + format rules; must not be {@code null}
+     *                and must specify a country with a currency
      * @param rounded {@code true} for currency digits, {@code false} for 15 digits max
      * @return formatted currency string, never {@code null}
-     * @throws NullPointerException if {@code locale} is {@code null}
+     * @throws NullPointerException     if {@code locale} is {@code null}
+     * @throws IllegalArgumentException if {@code locale} does not specify a
+     *                                  country, or its country has no currency
      */
     public static String format(BigDecimal amount, Locale locale, boolean rounded) {
+        Objects.requireNonNull(locale, Validation.formatNullMessage("locale"));
+        if (locale.getCountry().isEmpty()) {
+            throw new IllegalArgumentException("Locale must specify a country: " + locale);
+        }
         return format(amount, Currency.getInstance(locale).getCurrencyCode(), locale, rounded);
     }
 
@@ -149,7 +172,8 @@ public final class CurrencyFormatter {
      *   <li><b>Rounding</b> – Always uses {@link RoundingMode#HALF_UP}
      *     <ul>
      *       <li><b>{@code rounded=true}</b> – Uses currency's default fraction digits. USD=2, JPY=0.</li>
-     *       <li><b>{@code rounded=false}</b> – Uses up to 15 fraction digits to preserve precision.</li>
+     *       <li><b>{@code rounded=false}</b> – Uses at least the currency's default fraction
+     *       digits, and up to 15 fraction digits to preserve precision.</li>
      *     </ul>
      *   </li>
      * </ul>
@@ -171,14 +195,10 @@ public final class CurrencyFormatter {
         formatter.setCurrency(currency);
         formatter.setRoundingMode(RoundingMode.HALF_UP);
 
-        if (rounded) {
-            int fractionDigits = currency.getDefaultFractionDigits();
-            formatter.setMinimumFractionDigits(fractionDigits);
-            formatter.setMaximumFractionDigits(fractionDigits);
-        } else {
-            formatter.setMinimumFractionDigits(0);
-            formatter.setMaximumFractionDigits(15);
-        }
+        // Pseudo-currencies (e.g. XXX) report -1 fraction digits
+        int fractionDigits = Math.max(0, currency.getDefaultFractionDigits());
+        formatter.setMinimumFractionDigits(fractionDigits);
+        formatter.setMaximumFractionDigits(rounded ? fractionDigits : 15);
 
         return formatter.format(amount);
     }

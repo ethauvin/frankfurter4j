@@ -92,7 +92,7 @@ class ReadmeTest {
         var amount = BigDecimal.valueOf(12);
         var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
         var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
-        assertEquals("$12", usd);
+        assertEquals("$12.00", usd);
         assertTrue(gbp.startsWith("£"));
     }
 
