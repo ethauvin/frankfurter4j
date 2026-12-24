@@ -44,7 +44,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProvidersTest {
 
     private static Provider provider(String key, String name) {
-        return new Provider(key, name, null, null, null, null, null, List.of());
+        return new Provider(key, name, null, null, null, null, null,
+                null, null, null, null, null, null,
+                List.of(), List.of());
     }
 
     @Nested
@@ -168,8 +170,14 @@ class ProvidersTest {
         @Test
         @DisplayName("equals returns false when same keys but different provider data")
         void unequalForDifferentProviderDetails() {
-            var p1 = new Providers(List.of(new Provider("ECB", "European Central Bank", "https://ecb.eu", null, null, null, null, List.of())));
-            var p2 = new Providers(List.of(new Provider("ECB", "European Central Bank", "https://other.eu", null, null, null, null, List.of())));
+            var p1 = new Providers(List.of(new Provider("ECB", "European Central Bank",
+                    "https://ecb.eu", null, null, null, null,
+                    null, null, null, null, null, null,
+                    List.of(), List.of())));
+            var p2 = new Providers(List.of(new Provider("ECB", "European Central Bank",
+                    "https://other.eu", null, null, null, null,
+                    null, null, null, null, null, null,
+                    List.of(), List.of())));
 
             assertNotEquals(p1, p2, "Provider.equals should consider all fields");
         }

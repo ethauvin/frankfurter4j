@@ -42,72 +42,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class ProviderTest {
+
+    static void newProvider(String key, String name) {
+        new Provider(
+                key,
+                name,
+                "code",
+                "type",
+                "pivot",
+                "desc",
+                "dataUrl",
+                "termUrl",
+                LocalDate.now(),
+                LocalDate.now(),
+                "cadence",
+                "frequency",
+                0,
+                List.of("USD"),
+                List.of("USD")
+        );
+    }
 
     @ParameterizedTest
     @EmptySource
     @ValueSource(strings = {" ", "  "})
     void emptyKey(String key) {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Provider(
-                        key,
-                        "name",
-                        "desc",
-                        "url",
-                        "terms",
-                        LocalDate.now(),
-                        LocalDate.now(),
-                        List.of("USD")
-                ));
+        assertThrows(IllegalArgumentException.class, () -> newProvider(key, "name"));
     }
 
     @ParameterizedTest
     @EmptySource
     @ValueSource(strings = {" ", "  "})
     void emptyName(String name) {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Provider(
-                        "key",
-                        name,
-                        "desc",
-                        "url",
-                        "terms",
-                        LocalDate.now(),
-                        LocalDate.now(),
-                        List.of("USD")
-                ));
+        assertThrows(IllegalArgumentException.class, () -> newProvider("ey", name));
     }
 
     @ParameterizedTest
     @NullSource
     void nullKey(String key) {
-        assertThrows(NullPointerException.class, () ->
-                new Provider(
-                        key,
-                        "name",
-                        "desc",
-                        "url",
-                        "terms",
-                        LocalDate.now(),
-                        LocalDate.now(),
-                        List.of("USD")
-                ));
+        assertThrows(NullPointerException.class, () -> newProvider(key, "name"));
     }
 
     @ParameterizedTest
     @NullSource
     void nullName(String name) {
-        assertThrows(NullPointerException.class, () ->
-                new Provider(
-                        "key",
-                        name,
-                        "desc",
-                        "url",
-                        "terms",
-                        LocalDate.now(),
-                        LocalDate.now(),
-                        List.of("USD")
-                ));
+        assertThrows(NullPointerException.class, () -> newProvider("key", name));
     }
 }

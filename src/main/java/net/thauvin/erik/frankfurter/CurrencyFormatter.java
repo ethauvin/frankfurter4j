@@ -138,7 +138,7 @@ public final class CurrencyFormatter {
      * @throws NullPointerException if {@code locale} is {@code null}
      */
     public static String format(BigDecimal amount, Locale locale, boolean rounded) {
-        return format(amount, java.util.Currency.getInstance(locale).getCurrencyCode(), locale, rounded);
+        return format(amount, Currency.getInstance(locale).getCurrencyCode(), locale, rounded);
     }
 
     /**
