@@ -25,7 +25,7 @@ var latestRates = client.getRates();
 if (latestRates instanceof ExchangeRates latest) {
     var pound = latest.find(CurrencyCode.GBP); // or latest.find("GBP")
     pound.ifPresent(rate ->
-        System.out.println("1 GBP: " + rate.exchangeRate() + " EUR"));
+        System.out.println("1 EUR: " + rate.exchangeRate() + " GBP"));
 }
 
 var rate = client.getRate(CurrencyCode.USD, CurrencyCode.EUR);
@@ -34,7 +34,7 @@ if (rate instanceof Rate dollar) {
 }
 ```
 
-To get the latest exchange rates for the British Pound and
+To get the latest exchange rate for the Euro in British Pounds, and for the
 United States Dollar in Euro.
 
 ## bld
@@ -71,7 +71,7 @@ dependencies {
 Instructions for using with Maven, Ivy, etc. can be found
 on [Maven Central](https://central.sonatype.com/artifact/net.thauvin.erik/frankfurter4j).
 
-## Latest Rates
+## Rates
 
 Fetch the latest exchange rates.
 
@@ -88,14 +88,14 @@ Find a specific rate.
 
 ```java
 if (latestRates instanceof ExchangeRates rates) {
-   var gbp = rates.find(CurrencyCode.GBP).orElse(null);
+    var gbp = rates.find(CurrencyCode.GBP).orElse(null);
 }
 ```
 
 The rate is stored in the [Rate](https://ethauvin.github.io/frankfurter4j/net/thauvin/erik/frankfurter/models/Rate.html)
 class.
 
-Change the base currency with base. Filter target currencies with quotes.
+Change the base currency with `base`. Filter target currencies with `quotes`.
 
 ```java
 var client = new Frankfurter();
@@ -107,7 +107,7 @@ var latestResult = client.getRates(
     );
 ```
 
-## Historical Rates
+### Historical Rates
 
 Look up rates for a specific date.
 
@@ -117,7 +117,7 @@ var historicalRates = client.getRates(
         new RatesConfig.Builder()
                 .date(LocalDate.parse("1999-01-04"))
                 .build()
-        );
+    );
 ```
 
 **Note**: As mentioned on the website, Frankfurter stores dates in UTC.
@@ -125,9 +125,9 @@ If you use a different time zone, be aware that you may be querying
 with a different calendar date than intended. Also, data returned
 for today is not stable and will update if new rates are published.
 
-## Time Series Data
+### Time Series
 
-Fetch rates over a period with from and to.
+Fetch rates over a period with `from` and `to`.
 
 ```java
 var client = new Frankfurter();
@@ -135,14 +135,16 @@ var timeSeries = client.getRates(
         new RatesConfig.Builder()
                 .from(LocalDate.parse("2024-01-01"))
                 .to(LocalDate.parse("2024-01-10"))
+                .quotes(CurrencyCode.USD)
                 .build()
-        );
-
+    );
 ```
 
-## Grouping
+**Tip:** Narrowing down currencies keeps responses small.
 
-Downsample a time series with group.
+### Grouping
+
+Downsample a time series with `group`. Supports `week` and `month`.
 
 ```java
 var client = new Frankfurter();
@@ -151,43 +153,57 @@ var group = client.getRates(
                 .from(LocalDate.of(2024, 1, 1))
                 .group(Group.MONTH)
                 .build()
-        );
+    );
 ```
 
-## Filter by Provider
+### Filtering by Provider
 
-Scope to specific providers with providers.
+Scope to specific providers with `providers`.
 
 ```java
 var client = new Frankfurter();
 var filtered = client.getRates(
-            new RatesConfig.Builder()
-                    .providers("ECB", "BAM")
-                    .build()
+        new RatesConfig.Builder()
+                .providers("ECB", "BAM")
+                .build()
     );
-
 ```
+
+By default, rates are blended across all providers. Use `providers` to get
+rates from specific providers.
+
+Some providers publish more than one dataset, such as NBP's daily and weekly
+tables. A provider key selects its default datasets. A dataset key selects
+just one.
+
+```java
+var filtered = client.getRates(
+        new RatesConfig.Builder()
+                .providers("NBP.B")
+                .base(CurrencyCode.PLN)
+                .quotes(CurrencyCode.ARS, CurrencyCode.NGN)
+                .build()
+    );
+```
+
+### Provider Attribution
 
 To see which providers contributed to each blended rate:
 
 ```java
-import net.thauvin.erik.frankfurter.Frankfurter;
-
 var client = new Frankfurter();
 var filtered = client.getExpandedRates(
         new RatesConfig.Builder()
                 .providers("ECB", "BAM")
                 .build()
-);
+    );
 
-if (filtered instanceof ExchangeRates rates)  {
+if (filtered instanceof ExchangeRates rates) {
     rates.find(CurrencyCode.USD)
          .ifPresent(usd -> usd.providers()
          .forEach(p -> System.out.println(p.key() + ": " + p.rate())));
 }
 ```
-
-## Rate
 
 Get the rate for a single currency pair.
 
@@ -196,16 +212,41 @@ var client = new Frankfurter();
 var rate = client.getRate(CurrencyCode.USD, CurrencyCode.EUR);
 ```
 
-Optionally add date or providers.
+Optionally add `date` or `providers`.
 
 ```java
 var rate = client.getRate(
         new RateConfig.Builder()
-        .base(CurrencyCode.USD)
-        .quote(CurrencyCode.EUR)
-        .date(LocalDate.of(2026, 1, 1))
-        .build()
+                .base(CurrencyCode.USD)
+                .quote(CurrencyCode.EUR)
+                .date(LocalDate.of(2026, 1, 1))
+                .build()
     );
+```
+
+## Currencies
+
+Get available currencies with provider coverage.
+
+```java
+var client = new Frankfurter();
+var currencies = client.getCurrencies();
+
+if (currencies instanceof Currencies c) {
+    var usd = c.find(CurrencyCode.USD);
+}
+```
+
+Include legacy currencies with `scope`.
+
+```java
+var client = new Frankfurter();
+var currencies = client.getAllCurrencies();
+
+if (currencies instanceof Currencies c) {
+    // Andorran Peseta ended in 2002
+    var adp = c.find("ADP");
+}
 ```
 
 ## Currency
@@ -223,32 +264,21 @@ if (currency instanceof Currency eur) {
 
 ## Providers
 
-List the data sources behind the API.
+List the providers behind the API.
 
 ```java
 var client = new Frankfurter();
-var providers = client.getProviders();
+var p = client.getProviders();
 
-if (providers instanceof Providers p) {
-        var ecb = p.find(CurrencyCode.ECB);
-}
-
-```
-
-## Currencies
-
-Get available currencies with provider coverage.
-
-```java
-var client = new Frankfurter();
-var currencies = client.getCurrencies();
-
-if (currencies instanceof Currencies c) {
-        var usd = c.find(CurrencyCode.USD);
+if (p instanceof Providers providers) {
+    var ecb = providers.find("ECB");
 }
 ```
 
-## Currency Format
+## Conversion
+
+There's no conversion endpoint. Fetch the rate and convert in a few lines
+of code.
 
 Format amounts to specific local currencies.
 
@@ -256,14 +286,14 @@ Format amounts to specific local currencies.
 var rate = client.getRate(CurrencyCode.USD, CurrencyCode.GBP);
 
 if (rate instanceof Rate r) {
-    var amount = BigDecimal.valueOf(12);
-    var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
-    var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
+var amount = BigDecimal.valueOf(12);
+var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
+var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
     System.out.println(usd + ": " + gbp); // e.g. $12.00: £9.00468
 }
 ```
 
-## Error
+## Errors
 
 The API returns standard HTTP status codes with an error message.
 
@@ -275,6 +305,18 @@ if (rate instanceof ErrorResponse error) {
     System.out.println(error.status() + ": " + error.message());
 }
 ```
+
+`400`
+
+Invalid parameter or malformed request.
+
+`404`
+
+Currency, rate, or resource not found.
+
+`422`
+
+Request understood but cannot be processed.
 
 ## Contributing
 

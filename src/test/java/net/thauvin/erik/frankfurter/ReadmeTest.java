@@ -38,7 +38,6 @@ import net.thauvin.erik.frankfurter.models.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import org.opentest4j.AssertionFailedError;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -46,121 +45,88 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.Assert.*;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.SystemPrintln"})
 class ReadmeTest {
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
+    void allCurrencies() throws IOException, InterruptedException {
+        var client = new Frankfurter();
+        var currencies = client.getAllCurrencies();
+
+        var c = assertInstanceOf(Currencies.class, currencies);
+        // Andorran Peseta ended in 2002
+        assertTrue(c.find("ADP").isPresent());
+    }
+
+    @Test
     void currencies() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var currencies = client.getCurrencies();
 
-        if (currencies instanceof net.thauvin.erik.frankfurter.models.Currencies c) {
-            assertFalse(c.isEmpty());
-            var usd = c.find(CurrencyCode.USD);
-            assertTrue(usd.isPresent());
-            assertEquals("United States Dollar", usd.get().name());
-        }
+        var c = assertInstanceOf(Currencies.class, currencies);
+        assertFalse(c.isEmpty());
+
+        var usd = c.find(CurrencyCode.USD);
+        assertTrue(usd.isPresent());
+        assertEquals("United States Dollar", usd.get().name());
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void currency() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var currency = client.getCurrency(CurrencyCode.EUR);
 
-        if (currency instanceof net.thauvin.erik.frankfurter.models.Currency eur) {
-            assertEquals("Euro", eur.name());
-        } else {
-            throw new AssertionFailedError("Expected Currency, got " + currency.getClass());
-        }
+        var eur = assertInstanceOf(Currency.class, currency);
+        assertEquals("Euro", eur.name());
     }
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void currencyFormat() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var rate = client.getRate(CurrencyCode.USD, CurrencyCode.GBP);
 
-        if (rate instanceof Rate r) {
-            var amount = BigDecimal.valueOf(12);
-            var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
-            var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
-            assertEquals("$12", usd);
-            assertTrue(gbp.startsWith("£"));
-        }
+        var r = assertInstanceOf(Rate.class, rate);
+        var amount = BigDecimal.valueOf(12);
+        var usd = CurrencyFormatter.format(amount, CurrencyCode.USD);
+        var gbp = CurrencyFormatter.format(r.exchangeRate().multiply(amount), CurrencyCode.GBP);
+        assertEquals("$12", usd);
+        assertTrue(gbp.startsWith("£"));
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void error() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var rate = client.getRate("FOO", "BAR");
 
-        if (rate instanceof ErrorResponse error) {
-            System.out.println(error.status() + ": " + error.message());
-            assertEquals(422, error.status());
-            assertEquals("invalid currency: FOO,BAR", error.message());
-        }
+        var error = assertInstanceOf(ErrorResponse.class, rate);
+        System.out.println(error.status() + ": " + error.message());
+        assertEquals(422, error.status());
+        assertEquals("invalid currency: FOO,BAR", error.message());
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void examples() throws IOException, InterruptedException {
         var client = new Frankfurter();
 
         var latestRates = client.getRates();
-        if (latestRates instanceof ExchangeRates latest) {
-            var pound = latest.find(CurrencyCode.GBP);
-            pound.ifPresent(rate -> System.out.println("1 GBP: " + rate.exchangeRate() + " EUR"));
-            assertTrue(pound.isPresent());
-            assertTrue(pound.get().exchangeRate().signum() > 0);
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + latestRates.getClass());
-        }
+        var latest = assertInstanceOf(ExchangeRates.class, latestRates);
+
+        var pound = latest.find(CurrencyCode.GBP); // or latest.find("GBP")
+        pound.ifPresent(rate ->
+                System.out.println("1 EUR: " + rate.exchangeRate() + " GBP"));
+        assertTrue(pound.isPresent());
+        assertTrue(pound.get().exchangeRate().signum() > 0);
 
         var rate = client.getRate(CurrencyCode.USD, CurrencyCode.EUR);
-        if (rate instanceof Rate dollar) {
-            System.out.println("1 USD: " + dollar.exchangeRate() + " EUR");
-            assertTrue(dollar.exchangeRate().signum() > 0);
-        } else {
-            throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
-        }
+        var dollar = assertInstanceOf(Rate.class, rate);
+        System.out.println("1 USD: " + dollar.exchangeRate() + " EUR");
+        assertTrue(dollar.exchangeRate().signum() > 0);
     }
 
     @Test
-    void filterByExpandedProvider() throws IOException, InterruptedException {
-        var client = new Frankfurter();
-
-        var filtered = client.getExpandedRates(
-                new RatesConfig.Builder()
-                        .providers("ECB", "BAM")
-                        .build()
-        );
-
-        var rates = assertInstanceOf(ExchangeRates.class, filtered, "expanded rates result");
-
-        var usd = rates.find(CurrencyCode.USD);
-
-        assertTrue("USD rate", usd.isPresent());
-
-        var providers = usd.get().providers();
-
-        assertFalse("USD providers", providers.isEmpty());
-
-        assertEquals(Set.of("ECB", "BAM"), providers.stream().map(ProviderRate::key).collect(Collectors.toSet()));
-
-        for (var p : providers) {
-            assertTrue(p.key() + " rate", p.rate().compareTo(BigDecimal.ZERO) > 0);
-        }
-    }
-
-    @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void filterByProvider() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var filtered = client.getRates(
@@ -169,16 +135,29 @@ class ReadmeTest {
                         .build()
         );
 
-        if (filtered instanceof ExchangeRates latest) {
-            assertFalse(latest.isEmpty());
-            assertTrue(latest.size() > 10);
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + filtered.getClass());
-        }
+        var rates = assertInstanceOf(ExchangeRates.class, filtered);
+        assertFalse(rates.isEmpty());
+        assertTrue(rates.size() > 10);
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
+    void filterByProviderWithDatasetKey() throws IOException, InterruptedException {
+        var client = new Frankfurter();
+        var filtered = client.getRates(
+                new RatesConfig.Builder()
+                        .providers("NBP.B")
+                        .base(CurrencyCode.PLN)
+                        .quotes(CurrencyCode.ARS, CurrencyCode.NGN)
+                        .build()
+        );
+
+        var rates = assertInstanceOf(ExchangeRates.class, filtered);
+        assertFalse(rates.isEmpty());
+        assertTrue(rates.find(CurrencyCode.ARS).isPresent());
+        assertTrue(rates.find(CurrencyCode.NGN).isPresent());
+    }
+
+    @Test
     void grouping() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var group = client.getRates(
@@ -188,59 +167,77 @@ class ReadmeTest {
                         .build()
         );
 
-        if (group instanceof ExchangeRates rates) {
-            assertTrue(rates.size() > 50);
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + group.getClass());
-        }
+        var rates = assertInstanceOf(ExchangeRates.class, group);
+        assertTrue(rates.size() > 50);
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void historicalRates() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var historicalRates = client.getRates(
-                new RatesConfig.Builder().date(LocalDate.parse("1999-01-04")).build()
+                new RatesConfig.Builder()
+                        .date(LocalDate.parse("1999-01-04"))
+                        .build()
         );
 
-        if (historicalRates instanceof ExchangeRates rates) {
-            assertTrue(rates.find(CurrencyCode.GBP).isPresent());
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + historicalRates.getClass());
+        var rates = assertInstanceOf(ExchangeRates.class, historicalRates);
+        assertTrue(rates.find(CurrencyCode.GBP).isPresent());
+    }
+
+    @Test
+    void providerAttribution() throws IOException, InterruptedException {
+        var client = new Frankfurter();
+        var filtered = client.getExpandedRates(
+                new RatesConfig.Builder()
+                        .providers("ECB", "BAM")
+                        .build()
+        );
+
+        var rates = assertInstanceOf(ExchangeRates.class, filtered, "expanded rates result");
+
+        var usd = rates.find(CurrencyCode.USD);
+        assertTrue(usd.isPresent(), "USD rate");
+
+        var providers = usd.get().providers();
+        assertFalse(providers.isEmpty(), "USD providers");
+        assertEquals(Set.of("ECB", "BAM"),
+                providers.stream().map(ProviderRate::key).collect(Collectors.toSet()));
+
+        for (var p : providers) {
+            System.out.println(p.key() + ": " + p.rate());
+            assertTrue(p.rate().compareTo(BigDecimal.ZERO) > 0, p.key() + " rate");
         }
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void providers() throws IOException, InterruptedException {
         var client = new Frankfurter();
-        var providers = client.getProviders();
+        var p = client.getProviders();
 
-        if (providers instanceof Providers p) {
-            assertFalse(p.isEmpty());
-            assertTrue(p.size() > 10);
+        var providers = assertInstanceOf(Providers.class, p);
+        assertFalse(providers.isEmpty());
+        assertTrue(providers.size() > 10);
 
-            var ecb = p.find("ECB");
-            assertTrue(ecb.isPresent());
-            assertEquals("European Central Bank", ecb.get().name());
-        } else {
-            throw new AssertionFailedError("Expected Providers, got " + providers.getClass());
-        }
+        var ecb = providers.find("ECB");
+        assertTrue(ecb.isPresent());
+        assertEquals("European Central Bank", ecb.get().name());
+        assertEquals("EU", ecb.get().countryCode());
+        assertEquals("reference rate", ecb.get().rateType());
+        assertEquals("EUR", ecb.get().pivotCurrency());
+        assertEquals("daily", ecb.get().publishCadence());
+        assertEquals("daily", ecb.get().frequency());
+        assertNotNull(ecb.get().publishesMissed());
+        assertFalse(ecb.get().currencies().isEmpty());
+        assertNotNull(ecb.get().unknownCurrencies());
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void rate() throws IOException, InterruptedException {
         var client = new Frankfurter();
-        var rate = client.getRate(
-                new RateConfig.Builder().base(CurrencyCode.USD).quote(CurrencyCode.EUR).build()
-        );
+        var rate = client.getRate(CurrencyCode.USD, CurrencyCode.EUR);
 
-        if (rate instanceof net.thauvin.erik.frankfurter.models.Rate eur) {
-            assertTrue(eur.exchangeRate().signum() > 0);
-        } else {
-            throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
-        }
+        var eur = assertInstanceOf(Rate.class, rate);
+        assertTrue(eur.exchangeRate().signum() > 0);
 
         rate = client.getRate(
                 new RateConfig.Builder()
@@ -250,61 +247,60 @@ class ReadmeTest {
                         .build()
         );
 
-        if (rate instanceof net.thauvin.erik.frankfurter.models.Rate usd) {
-            assertTrue(usd.exchangeRate().signum() > 0);
-        } else {
-            throw new AssertionFailedError("Expected Rate, got " + rate.getClass());
-        }
+        var dated = assertInstanceOf(Rate.class, rate);
+        assertTrue(dated.exchangeRate().signum() > 0);
+
+        rate = client.getRate(
+                new RateConfig.Builder()
+                        .base(CurrencyCode.USD)
+                        .quote(CurrencyCode.EUR)
+                        .providers("ECB")
+                        .build()
+        );
+
+        var filtered = assertInstanceOf(Rate.class, rate);
+        assertTrue(filtered.exchangeRate().signum() > 0);
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void rates() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var latestRates = client.getRates();
 
-
-        if (latestRates instanceof ExchangeRates rates) {
-            var gbp = rates.find(CurrencyCode.GBP).orElse(null);
-            assertNotNull(gbp);
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + latestRates.getClass());
-        }
+        var rates = assertInstanceOf(ExchangeRates.class, latestRates);
+        var gbp = rates.find(CurrencyCode.GBP).orElse(null);
+        assertNotNull(gbp);
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void ratesWithQuotes() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var latestResult = client.getRates(
-                new RatesConfig.Builder().base(CurrencyCode.USD).quotes(CurrencyCode.EUR, CurrencyCode.GBP).build()
+                new RatesConfig.Builder()
+                        .base(CurrencyCode.USD)
+                        .quotes(CurrencyCode.EUR, CurrencyCode.GBP)
+                        .build()
         );
 
-
-        if (latestResult instanceof ExchangeRates latest) {
-            assertTrue(latest.find(CurrencyCode.GBP).isPresent());
-            assertTrue(latest.find(CurrencyCode.EUR).isPresent());
-            assertFalse(latest.find(CurrencyCode.USD).isPresent());
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + latestResult.getClass());
-        }
+        var latest = assertInstanceOf(ExchangeRates.class, latestResult);
+        assertTrue(latest.find(CurrencyCode.GBP).isPresent());
+        assertTrue(latest.find(CurrencyCode.EUR).isPresent());
+        assertFalse(latest.find(CurrencyCode.USD).isPresent());
     }
 
     @Test
-    @SuppressWarnings("PMD.ControlFlowInTest")
     void timeSeries() throws IOException, InterruptedException {
         var client = new Frankfurter();
         var timeSeries = client.getRates(
                 new RatesConfig.Builder()
                         .from(LocalDate.parse("2024-01-01"))
-                        .to(LocalDate.parse("2024-01-10")).build()
+                        .to(LocalDate.parse("2024-01-10"))
+                        .quotes(CurrencyCode.USD)
+                        .build()
         );
 
-        if (timeSeries instanceof ExchangeRates rates) {
-            assertFalse(rates.isEmpty());
-            assertTrue(rates.size() > 10);
-        } else {
-            throw new AssertionFailedError("Expected ExchangeRates, got " + timeSeries.getClass());
-        }
+        var rates = assertInstanceOf(ExchangeRates.class, timeSeries);
+        assertFalse(rates.isEmpty());
+        assertTrue(rates.size() > 5);
     }
 }
