@@ -117,6 +117,7 @@ public class Frankfurter4jBuild extends Project {
         compileOperation().mainSourceDirectories(generatedDirectory);
 
         javadocOperation()
+                .excluded("net[/\\\\]thauvin[/\\\\]erik[/\\\\]frankfurter[/\\\\]internal")
                 .javadocOptions()
                 .docTitle("Frankfurter4j API Specification")
                 .tag("apiNote", "a", "API Note:")
