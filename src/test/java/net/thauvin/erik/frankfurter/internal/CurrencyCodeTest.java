@@ -186,12 +186,14 @@ class CurrencyCodeTest {
         @DisplayName("should support all current ISO codes")
         @SuppressWarnings("PMD.ControlFlowInTest")
         void shouldSupportAllIsoCodes() throws IOException, InterruptedException {
+            var ignored = List.of("CMD", "CNH"); // non-currencies
             var client = new Frankfurter();
             var currencies = assertInstanceOf(Currencies.class, client.getCurrencies());
 
             var missing = new ArrayList<String>();
             for (var c : currencies.list()) {
-                if ("currency".equals(c.type()) && CurrencyCode.fromCode(c.isoCode()).isEmpty()) {
+                if ("currency".equals(c.type()) && !ignored.contains(c.isoCode())
+                        && CurrencyCode.fromCode(c.isoCode()).isEmpty()) {
                     missing.add(c.isoCode());
                 }
             }
