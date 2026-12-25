@@ -42,6 +42,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -183,18 +184,29 @@ class CurrencyCodeTest {
 
         @Test
         @DisplayName("should support all current ISO codes")
+        @SuppressWarnings("PMD.ControlFlowInTest")
         void shouldSupportAllIsoCodes() throws IOException, InterruptedException {
-            var ignored = List.of("CMD", "CNH", "XCU"); // non-currencies
             var client = new Frankfurter();
             var currencies = assertInstanceOf(Currencies.class, client.getCurrencies());
+
+            var missing = new ArrayList<String>();
             for (var c : currencies.list()) {
-                if ("currency".equals(c.type()) && !ignored.contains(c.isoCode())) {
-                    assertTrue(CurrencyCode.fromCode(c.isoCode()).isPresent(), c.isoCode() + " is missing");
+                if ("currency".equals(c.type()) && CurrencyCode.fromCode(c.isoCode()).isEmpty()) {
+                    missing.add(c.isoCode());
                 }
             }
+
+            var invalid = new ArrayList<CurrencyCode>();
             for (var v : CurrencyCode.values()) {
-                assertTrue(currencies.find(v).isPresent(), v + " is no longer valid");
+                if (currencies.find(v).isEmpty()) {
+                    invalid.add(v);
+                }
             }
+
+            assertAll(
+                    () -> assertEquals(List.of(), missing, "missing codes"),
+                    () -> assertEquals(List.of(), invalid, "invalid codes")
+            );
         }
     }
 }
