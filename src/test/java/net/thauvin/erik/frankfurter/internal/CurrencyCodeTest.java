@@ -32,6 +32,8 @@
 
 package net.thauvin.erik.frankfurter.internal;
 
+import net.thauvin.erik.frankfurter.Frankfurter;
+import net.thauvin.erik.frankfurter.models.Currencies;
 import net.thauvin.erik.frankfurter.models.CurrencyCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -39,6 +41,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
@@ -175,6 +179,22 @@ class CurrencyCodeTest {
             assertTrue(codes.contains("GBP"));
             assertTrue(codes.contains("CHF"));
             assertTrue(codes.size() > 150, "Should have 150+ currencies");
+        }
+
+        @Test
+        @DisplayName("should support all current ISO codes")
+        void shouldSupportAllIsoCodes() throws IOException, InterruptedException {
+            var ignored = List.of("CMD", "CNH", "XCU"); // non-currencies
+            var client = new Frankfurter();
+            var currencies = assertInstanceOf(Currencies.class, client.getCurrencies());
+            for (var c : currencies.list()) {
+                if ("currency".equals(c.type()) && !ignored.contains(c.isoCode())) {
+                    assertTrue(CurrencyCode.fromCode(c.isoCode()).isPresent(), c.isoCode() + " is missing");
+                }
+            }
+            for (var v : CurrencyCode.values()) {
+                assertTrue(currencies.find(v).isPresent(), v + " is no longer valid");
+            }
         }
     }
 }
