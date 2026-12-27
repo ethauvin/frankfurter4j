@@ -46,7 +46,7 @@ in your build file:
 repositories = List.of(MAVEN_CENTRAL, CENTRAL_SNAPSHOTS);
 
 scope(compile)
-    .include(dependency("net.thauvin.erik:frankfurter4j:1.0.0-SNAPSHOT"));
+    .include(dependency("net.thauvin.erik:frankfurter4j:1.0.0"));
 ```
 
 ## Gradle, Maven, etc
@@ -64,7 +64,7 @@ repositories {
 }
 
 dependencies {
-    implementation("net.thauvin.erik:frankfurter4j:1.0.0-SNAPSHOT")
+    implementation("net.thauvin.erik:frankfurter4j:1.0.0")
 }
 ```
 

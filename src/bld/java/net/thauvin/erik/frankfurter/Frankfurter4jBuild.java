@@ -58,7 +58,7 @@ public class Frankfurter4jBuild extends Project {
         pkg = "net.thauvin.erik";
         name = "Frankfurter4j";
         archiveBaseName = "frankfurter4j";
-        version = version(1, 0, 0, "SNAPSHOT");
+        version = version(1, 0, 0);
 
         javaRelease = 17;
 

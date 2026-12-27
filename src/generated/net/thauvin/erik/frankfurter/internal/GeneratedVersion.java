@@ -12,7 +12,7 @@ package net.thauvin.erik.frankfurter.internal;
 public final class GeneratedVersion {
 
     public static final String PROJECT = "Frankfurter4j";
-    public static final String VERSION = "1.0.0-SNAPSHOT";
+    public static final String VERSION = "1.0.0";
 
     /**
      * Disables the default constructor.
